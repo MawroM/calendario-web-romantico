@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, Download, Gift, ImagePlus, Sparkles, Upload, X } from 'lucide-react'
 import type { LoveDay } from '@/lib/love/calendar'
+import { LoveAlbum } from '@/components/love-album'
 import type { LoveProgress } from '@/lib/love/types'
 import { createClient } from '@/lib/supabase/client'
 
@@ -141,6 +142,8 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
           <p className="eyebrow">{day.date.toUpperCase()} · {day.label.toUpperCase()}</p>
           <h2 id="day-dialog-title">{day.title}</h2>
           <p className="day-detail-intro">{day.intro}</p>
+
+          {day.kind === 'album' && <LoveAlbum />}
 
           {isLetter && (
             <>

@@ -370,6 +370,33 @@
 .activity-response textarea::placeholder { color: #a1a69d; }
 .response-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #91998f; font-size: 9px; }
 .photo-activity { display: grid; gap: 13px; }
+.love-album { display: grid; gap: 16px; }
+.album-note { display: flex; align-items: flex-start; gap: 10px; border: 1px solid #eadfc9; border-radius: 4px; background: #f8f3e8; padding: 13px 15px; color: var(--wine); }
+.album-note svg { flex: 0 0 auto; margin-top: 2px; }
+.album-note p { margin: 0; color: #68766b; font: italic 12px/1.65 Georgia, serif; }
+.love-album-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.love-album-card { overflow: hidden; border: 1px solid #e6ded0; border-radius: 4px; background: #fffdf8; }
+.love-album-photo { position: relative; overflow: hidden; aspect-ratio: 4 / 5; background: #e8e2d7; }
+.love-album-keepsake .love-album-photo { border: 7px solid #efe5d1; }
+.love-album-keepsake .love-album-photo p { left: 18px; font-family: 'Brush Script MT', 'Segoe Script', cursive; }
+.love-album-rainy-day .love-album-photo::after { background: linear-gradient(transparent 42%, rgba(28,48,73,.88)); }
+.love-album-rainy-day .love-album-photo p { right: 18px; left: 18px; padding: 10px; border-top: 1px solid rgba(220,235,250,.7); text-align: center; font-style: normal; }
+.love-album-soundtrack .love-album-photo::after { background: linear-gradient(transparent 46%, rgba(91,35,51,.9)); }
+.love-album-soundtrack .love-album-photo p { bottom: 16px; padding-left: 12px; border-left: 2px solid #e6c4a6; }
+.love-album-wildflower .love-album-photo { outline: 3px solid #d6e2c8; outline-offset: -8px; }
+.love-album-wildflower .love-album-photo::after { background: linear-gradient(transparent 45%, rgba(34,57,40,.84)); }
+.love-album-wildflower .love-album-photo p { font-size: clamp(11px, 1.8vw, 14px); }
+.love-album-christmas .love-album-photo::after { background: linear-gradient(transparent 45%, rgba(88,43,34,.88)); }
+.love-album-christmas .love-album-photo p { color: #fff0c9; font-size: clamp(13px, 2vw, 17px); text-shadow: 0 1px 7px #49311c; }
+.love-album-photo img { width: 100%; height: 100%; object-fit: cover; }
+.love-album-photo::after { position: absolute; inset: 40% 0 0; content: ''; background: linear-gradient(transparent, rgba(18,38,30,.82)); }
+.love-album-photo p { position: absolute; z-index: 1; right: 13px; bottom: 12px; left: 13px; margin: 0; color: #fffaf0; font: italic clamp(12px, 2vw, 16px)/1.45 Georgia, serif; text-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.love-album-card-footer { min-height: 47px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; }
+.love-album-card-footer > span { color: #58695d; font: 11px Georgia, serif; }
+.love-album-card-footer button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #d9e0d6; border-radius: 3px; background: #f1f5ef; color: var(--pine); padding: 7px 8px; font-size: 9px; cursor: pointer; white-space: nowrap; }
+.love-album-card-footer button:hover { background: #e5eee3; }
+.love-album-card-footer button:disabled { opacity: .6; cursor: wait; }
+.album-download-status { min-height: 16px; margin: -7px 0 0; color: #66776b; font-size: 10px; }
 .photo-prompt { margin-bottom: 1px; }
 .photo-placeholder { min-height: 170px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 9px; border: 1px dashed #c9d1c7; border-radius: 4px; background: #f0f3ed; color: #758578; font-size: 10px; }
 .uploaded-memory { width: 100%; max-height: 340px; object-fit: contain; border-radius: 4px; background: #ece8df; }
