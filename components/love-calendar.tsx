@@ -169,7 +169,7 @@ function CalendarWorkspace({ demo, userId, displayName, space, onExitDemo }: { d
         </nav>
         <div className="topbar-end">
           {!demo && sharedData?.inviteCode && <button className="invite-button" type="button" onClick={() => void copyInvite()}><Copy size={14} aria-hidden="true" /> {copied ? 'Código copiado' : 'Invitar a mi pareja'}</button>}
-          {demo ? <button className="signout-button" type="button" onClick={onExitDemo}><ArrowLeft size={15} aria-hidden="true" /> Salir de la prueba</button> : <button className="signout-button" type="button" onClick={() => void signOut()} aria-label="Cerrar sesión"><LogOut size={15} aria-hidden="true" /><span className="signout-text">Salir</span></button>}
+          {demo ? <button className="signout-button" type="button" onClick={onExitDemo} aria-label="Salir de la prueba"><ArrowLeft size={15} aria-hidden="true" /><span className="signout-text">Salir de la prueba</span></button> : <button className="signout-button" type="button" onClick={() => void signOut()} aria-label="Cerrar sesión"><LogOut size={15} aria-hidden="true" /><span className="signout-text">Salir</span></button>}
         </div>
       </header>
 

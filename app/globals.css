@@ -424,6 +424,7 @@
   .hero-description { max-width: 100%; font-size: 12px; }
   .hero-link { margin-top: 17px; }
   .hero-art { position: absolute; right: -12px; bottom: 24px; width: 205px; height: 175px; opacity: .37; transform: scale(.72); transform-origin: bottom right; }
+  .hero-art-caption { display: none; }
   .hero-bottom-note { left: 24px; bottom: 16px; max-width: calc(100% - 48px); font-size: 8px; }
   .calendar-intro { margin-top: 43px; align-items: flex-start; flex-direction: column; gap: 15px; }
   .calendar-intro h2, .postcards-heading h2 { font-size: 30px; }
