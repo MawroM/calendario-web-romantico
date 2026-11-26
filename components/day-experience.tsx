@@ -18,6 +18,28 @@ type Props = {
   onComplete: (day: number) => Promise<void>
 }
 
+const letterDesigns: Record<number, { theme: string; focus: string }> = {
+  1: { theme: 'welcome', focus: 'un pedacito de mi cariño' },
+  3: { theme: 'birthday', focus: 'mi celebración favorita' },
+  4: { theme: 'reasons', focus: 'Me encanta' },
+  7: { theme: 'travel', focus: 'disfrutar, descubrir y estar presente' },
+  9: { theme: 'comfort', focus: 'Respira despacio' },
+  12: { theme: 'admiration', focus: 'Admiro' },
+  15: { theme: 'care', focus: 'Puedes descansar' },
+  19: { theme: 'longing', focus: 'Extraño' },
+  22: { theme: 'future', focus: 'construir algo' },
+  24: { theme: 'holiday', focus: 'un abrazo' },
+  31: { theme: 'gratitude', focus: 'Gracias' },
+  32: { theme: 'next-chapter', focus: 'no al final' },
+}
+
+function renderLetterParagraph(text: string, focus: string) {
+  const parts = text.split(new RegExp(`(${focus.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')})`, 'gi'))
+  return parts.map((part, index) => part.toLocaleLowerCase() === focus.toLocaleLowerCase()
+    ? <strong key={`${index}-${part}`}>{part}</strong>
+    : part)
+}
+
 export function DayExperience({ day, spaceId, userId, progress, demo = false, onClose, onSave, onComplete }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [answer, setAnswer] = useState(progress?.answer ?? '')
@@ -151,9 +173,9 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
                 <button type="button" className="birthday-reveal" onClick={() => setBirthdayRevealed(true)}><Gift size={18} aria-hidden="true" /> Abrir tu sorpresa dorada <Sparkles size={16} aria-hidden="true" /></button>
               )}
               {day.kind === 'birthday' && birthdayRevealed && day.reveal && <div className="birthday-note"><Sparkles size={19} aria-hidden="true" /><p>{day.reveal}</p></div>}
-              <article className={`printable-letter ${day.kind === 'birthday' ? 'print-birthday' : ''}`}>
+              <article className={`printable-letter letter-theme-${letterDesigns[day.day]?.theme ?? 'classic'} ${day.kind === 'birthday' ? 'print-birthday' : ''}`}>
                 <div className="letter-ornament" aria-hidden="true">✳</div>
-                {day.letter?.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                {day.letter?.map((paragraph, index) => <p key={index}>{renderLetterParagraph(paragraph, letterDesigns[day.day]?.focus ?? '')}</p>)}
                 <p className="letter-signoff">Con todo mi cariño,<br /><span>siempre cerquita</span></p>
               </article>
               <button type="button" className="secondary-button no-print" onClick={() => window.print()}><Download size={16} aria-hidden="true" /> Guardar esta carta como PDF</button>
