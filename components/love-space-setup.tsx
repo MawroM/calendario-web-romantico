@@ -1,19 +1,43 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Heart, KeyRound, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { mutate } from 'swr'
 
-type Props = { userId: string; displayName: string }
+type Props = { userId: string; displayName: string; inviteCode?: string }
 type Mode = 'create' | 'join'
 
-export function LoveSpaceSetup({ userId, displayName }: Props) {
-  const [mode, setMode] = useState<Mode>('create')
+export function LoveSpaceSetup({ userId, displayName, inviteCode: guestInviteCode }: Props) {
+  const [mode, setMode] = useState<Mode>(guestInviteCode ? 'join' : 'create')
   const [spaceName, setSpaceName] = useState('Nuestro pequeño universo')
-  const [inviteCode, setInviteCode] = useState('')
+  const [inviteCode, setInviteCode] = useState(guestInviteCode ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const attemptedAutoJoin = useRef(false)
+
+  const joinInvitedSpace = useCallback(async () => {
+    if (!guestInviteCode || busy) return
+    setBusy(true)
+    setError(null)
+    const { error: joinError } = await createClient().rpc('join_love_space', { p_invite_code: guestInviteCode })
+    if (joinError) {
+      setError('No pudimos abrir esta invitación. Pídele a tu pareja que te comparta el enlace de nuevo.')
+      setBusy(false)
+      return
+    }
+    const url = new URL(window.location.href)
+    url.searchParams.delete('invite')
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+    await mutate(['love-space', userId])
+    setBusy(false)
+  }, [busy, guestInviteCode, userId])
+
+  useEffect(() => {
+    if (!guestInviteCode || attemptedAutoJoin.current) return
+    attemptedAutoJoin.current = true
+    void joinInvitedSpace()
+  }, [guestInviteCode, joinInvitedSpace])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -36,6 +60,21 @@ export function LoveSpaceSetup({ userId, displayName }: Props) {
 
     await mutate(['love-space', userId])
     setBusy(false)
+  }
+
+  if (guestInviteCode) {
+    return (
+      <main className="setup-scene">
+        <section className="setup-card">
+          <div className="setup-icon"><Heart fill="currentColor" aria-hidden="true" /></div>
+          <p className="eyebrow">UN LUGAR SOLO DE USTEDES</p>
+          <h1>Tu rincón<br /><em>ya te espera</em></h1>
+          <p className="setup-copy">{error ?? (busy ? 'Estamos preparando tu espacio privado…' : 'Abre la invitación para entrar a vuestro calendario.')}</p>
+          {error && <button className="primary-button auth-submit" type="button" onClick={() => void joinInvitedSpace()}>Volver a intentar <ArrowRight size={16} aria-hidden="true" /></button>}
+          <p className="auth-private"><Sparkles size={13} aria-hidden="true" /> No necesitas crear una cuenta ni recordar una contraseña.</p>
+        </section>
+      </main>
+    )
   }
 
   return (

@@ -6,6 +6,7 @@ export type LoveProgress = {
   answer: string | null
   photo_path: string | null
   photo_url?: string
+  owner_seen_at?: string | null
 }
 
 export type LoveTravelPostcard = {
@@ -16,6 +17,7 @@ export type LoveTravelPostcard = {
   photo_url?: string
   caption: string | null
   created_at: string
+  owner_seen_at?: string | null
 }
 
 export type LoveSpace = {
