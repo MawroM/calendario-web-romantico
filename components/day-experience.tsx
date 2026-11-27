@@ -1,7 +1,8 @@
 'use client'
 
 import { FormEvent, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Download, Gift, ImagePlus, Sparkles, Upload, X } from 'lucide-react'
+import { ArrowRight, Check, Download, Flower2, Gift, Heart, ImagePlus, Leaf, Mail, Moon, Plane, Snowflake, Sparkles, Sun, Upload, X } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { LoveDay } from '@/lib/love/calendar'
 import { LoveAlbum } from '@/components/love-album'
 import type { LoveProgress } from '@/lib/love/types'
@@ -31,6 +32,21 @@ const letterDesigns: Record<number, { theme: string; focus: string }> = {
   24: { theme: 'holiday', focus: 'un abrazo' },
   31: { theme: 'gratitude', focus: 'Gracias' },
   32: { theme: 'next-chapter', focus: 'no al final' },
+}
+
+const letterMotifs: Record<string, LucideIcon> = {
+  welcome: Heart,
+  birthday: Sparkles,
+  reasons: Heart,
+  travel: Plane,
+  comfort: Moon,
+  admiration: Flower2,
+  care: Heart,
+  longing: Mail,
+  future: Sparkles,
+  holiday: Snowflake,
+  gratitude: Sun,
+  'next-chapter': Leaf,
 }
 
 function renderLetterParagraph(text: string, focus: string) {
@@ -154,6 +170,8 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
   const alreadyComplete = Boolean(progress?.completed_at)
   const photoRequired = day.kind === 'photo'
   const canComplete = day.kind === 'game' ? questionsDone : photoRequired ? Boolean(photoPath) : day.kind === 'birthday' ? birthdayRevealed : true
+  const letterTheme = letterDesigns[day.day]?.theme ?? 'classic'
+  const LetterMotif = letterMotifs[letterTheme] ?? Heart
 
   return (
     <dialog ref={dialogRef} className={`day-dialog ${day.kind === 'birthday' ? 'day-dialog-birthday' : ''}`} aria-labelledby="day-dialog-title" onCancel={(event) => { event.preventDefault(); onClose() }} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
@@ -173,13 +191,24 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
                 <button type="button" className="birthday-reveal" onClick={() => setBirthdayRevealed(true)}><Gift size={18} aria-hidden="true" /> Abrir tu sorpresa dorada <Sparkles size={16} aria-hidden="true" /></button>
               )}
               {day.kind === 'birthday' && birthdayRevealed && day.reveal && <div className="birthday-note"><Sparkles size={19} aria-hidden="true" /><p>{day.reveal}</p></div>}
-              <article className={`printable-letter letter-theme-${letterDesigns[day.day]?.theme ?? 'classic'} ${day.kind === 'birthday' ? 'print-birthday' : ''}`}>
-                <div className="letter-ornament" aria-hidden="true">✳</div>
+              <article className={`printable-letter letter-theme-${letterTheme} ${day.kind === 'birthday' ? 'print-birthday' : ''}`}>
+                <div className="letter-art" aria-hidden="true">
+                  <span className="letter-art-watermark"><LetterMotif strokeWidth={1} /></span>
+                  <span className="letter-art-mark"><LetterMotif strokeWidth={1.8} /></span>
+                  <span className="letter-art-detail"><Sparkles strokeWidth={1.6} /></span>
+                  <span className="letter-art-heart"><Heart fill="currentColor" strokeWidth={1.2} /></span>
+                </div>
+                <header className="letter-print-header">
+                  <p>{day.date} · {day.label}</p>
+                  <h3>{day.title}</h3>
+                  <span aria-hidden="true"><LetterMotif strokeWidth={1.5} /></span>
+                </header>
+                <div className="letter-ornament" aria-hidden="true"><LetterMotif strokeWidth={1.5} /></div>
                 {day.letter?.map((paragraph, index) => <p key={index}>{renderLetterParagraph(paragraph, letterDesigns[day.day]?.focus ?? '')}</p>)}
                 <p className="letter-signoff">Con todo mi cariño,<br /><span>siempre cerquita</span></p>
               </article>
               <button type="button" className="secondary-button no-print" onClick={() => window.print()}><Download size={16} aria-hidden="true" /> Guardar esta carta como PDF</button>
-              <p className="print-hint no-print">En la ventana de impresión, elige “Guardar como PDF”.</p>
+              <p className="print-hint no-print">Para conservar los colores, activa “Gráficos de fondo” y elige “Guardar como PDF”.</p>
             </>
           )}
 
