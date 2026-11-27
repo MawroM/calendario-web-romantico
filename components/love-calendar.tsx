@@ -14,7 +14,7 @@ import { formatCountdown, getUnlockDate, loveDays, type LoveDay } from '@/lib/lo
 import type { LoveProgress, LoveSpace, LoveTravelPostcard } from '@/lib/love/types'
 
 type View = 'admin' | 'calendar' | 'postcards'
-type SharedData = { progress: LoveProgress[]; rewards: { user_id: string; snowflakes: number }[]; travelPostcards: LoveTravelPostcard[]; inviteCode: string | null }
+type SharedData = { progress: LoveProgress[]; rewards: { user_id: string; snowflakes: number }[]; travelPostcards: LoveTravelPostcard[] }
 
 export function LoveCalendar({ adminOnly = false }: { adminOnly?: boolean }) {
   const supabase = createClient()
@@ -94,6 +94,8 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
   const [openingDay, setOpeningDay] = useState<number | null>(null)
   const [now, setNow] = useState<number | null>(null)
   const [copied, setCopied] = useState(false)
+  const [inviteBusy, setInviteBusy] = useState(false)
+  const [inviteError, setInviteError] = useState(false)
   const [demoProgress, setDemoProgress] = useState<LoveProgress[]>([])
   const [demoTravelPostcards, setDemoTravelPostcards] = useState<LoveTravelPostcard[]>([])
 
@@ -132,12 +134,7 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
       const { data } = await supabase.storage.from('couple-moments').createSignedUrl(item.photo_path, 60 * 60)
       return { ...item, photo_url: data?.signedUrl ?? '' }
     }))
-    let inviteCode: string | null = null
-    if (space.created_by === userId) {
-      const { data } = await supabase.rpc('get_love_invite_code', { p_space_id: space.id })
-      inviteCode = typeof data === 'string' ? data : null
-    }
-    return { progress, rewards: rewardResult.data ?? [], travelPostcards, inviteCode }
+    return { progress, rewards: rewardResult.data ?? [], travelPostcards }
   }, { revalidateOnFocus: true, dedupingInterval: 15_000 })
 
   const progress = demo ? demoProgress : sharedData?.progress ?? []
@@ -212,14 +209,20 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
   }
 
   async function copyInvite() {
-    const code = sharedData?.inviteCode
-    if (!code) return
+    if (inviteBusy) return
+    setInviteBusy(true)
+    setInviteError(false)
+    setCopied(false)
     try {
+      const { data: code, error: inviteCreationError } = await supabase.rpc('create_love_invite', { p_space_id: space.id })
+      if (inviteCreationError || typeof code !== 'string') throw inviteCreationError ?? new Error('Invalid invitation')
       await navigator.clipboard.writeText(`${window.location.origin}/?invite=${encodeURIComponent(code)}`)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2200)
     } catch {
-      setCopied(false)
+      setInviteError(true)
+    } finally {
+      setInviteBusy(false)
     }
   }
 
@@ -241,7 +244,7 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
           <button type="button" className={view === 'postcards' ? 'topnav-active' : ''} onClick={() => setView('postcards')}><Camera size={15} aria-hidden="true" /> Postales <span className="nav-count">{postcardCount}</span></button>
         </nav>
         <div className="topbar-end">
-          {adminOnly && !demo && sharedData?.inviteCode && <button className="invite-button" type="button" onClick={() => void copyInvite()}><Copy size={14} aria-hidden="true" /> {copied ? 'Enlace copiado' : 'Invitar a mi pareja'}</button>}
+          {adminOnly && !demo && <button className="invite-button" type="button" onClick={() => void copyInvite()} disabled={inviteBusy}><Copy size={14} aria-hidden="true" /> {inviteBusy ? 'Creando enlace…' : copied ? 'Enlace copiado' : 'Crear enlace privado'}</button>}
           {demo && <button className="signout-button" type="button" onClick={onExitDemo} aria-label="Salir de la prueba"><ArrowLeft size={15} aria-hidden="true" /><span className="signout-text">Salir de la prueba</span></button>}
           {adminOnly && !demo && <button className="signout-button" type="button" onClick={() => void signOut()} aria-label="Cerrar sesión"><LogOut size={15} aria-hidden="true" /><span className="signout-text">Salir</span></button>}
         </div>
@@ -253,6 +256,8 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
         <>
       {testMode && <div className="test-banner"><Sparkles size={15} aria-hidden="true" /><span>{demo ? 'Vista de prueba: los cambios no se guardan y las sorpresas están abiertas.' : 'Modo de prueba activado: todos los regalos están abiertos.'}</span></div>}
       {!demo && sharedError && <div className="inline-warning" role="alert">No pudimos actualizar los recuerdos. Tu contenido sigue guardado; vuelve a intentarlo.</div>}
+      {inviteError && <div className="inline-warning" role="alert">No pudimos crear el enlace privado. Vuelve a intentarlo.</div>}
+      {adminOnly && <p className="shared-visibility-note" role="note">El enlace es de un solo uso y caduca en 7 días. Al crear otro, el anterior dejará de funcionar; compártelo solo con tu novia.</p>}
 
       <section className="hero-panel" id="inicio">
         <div className="hero-copy">
