@@ -50,7 +50,7 @@ export function LoveCalendar({ adminOnly = false }: { adminOnly?: boolean }) {
 
   if (isLoading) return <LoadingScreen />
   if (error) return <MessageScreen title="No pudimos abrir el espacio" message="Comprueba tu conexión y vuelve a intentarlo." onRetry={() => void mutate('auth-user')} />
-  if (demo) return <CalendarWorkspace demo userId="demo-user" displayName="Invitada" space={{ id: 'demo-space', name: 'Nuestro pequeño universo', created_by: '' }} onExitDemo={() => setDemo(false)} />
+  if (demo) return <CalendarWorkspace demo userId="demo-user" displayName="Melissa" space={{ id: 'demo-space', name: 'Nuestro pequeño universo', created_by: '' }} onExitDemo={() => setDemo(false)} />
   if (!user && adminOnly) return <LoveAuth />
   if (!user && inviteCode && guestAuthError) return <GuestInviteScreen error onRetry={() => window.location.reload()} />
   if (!user && inviteCode) return <LoadingScreen />
@@ -84,7 +84,8 @@ function AuthenticatedCalendar({ user, adminOnly, inviteCode }: { user: User; ad
   if (!space && inviteCode) return <LoveSpaceSetup userId={user.id} displayName="" inviteCode={inviteCode} />
   if (!space) return <GuestInviteScreen />
   if (adminOnly && space.created_by !== user.id) return <OwnerAccessDenied />
-  return <CalendarWorkspace adminOnly={adminOnly} userId={user.id} displayName={String(user.user_metadata?.display_name ?? '')} space={space} />
+  const displayName = space.created_by === user.id ? String(user.user_metadata?.display_name ?? '') : 'Melissa'
+  return <CalendarWorkspace adminOnly={adminOnly} userId={user.id} displayName={displayName} space={space} />
 }
 
 function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space, onExitDemo }: { demo?: boolean; adminOnly?: boolean; userId: string; displayName: string; space: LoveSpace; onExitDemo?: () => void }) {
@@ -234,7 +235,7 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
   }
 
   const testMode = demo
-  const welcome = displayName ? `Hola, ${displayName}` : 'Hola, amor'
+  const welcome = displayName ? `Hola ${displayName}` : 'Hola, amor'
 
   return (
     <main className="calendar-app">
