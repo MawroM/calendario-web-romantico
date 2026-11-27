@@ -18,6 +18,7 @@ type Props = {
   progress?: LoveProgress
   demo?: boolean
   guestMode?: boolean
+  publicMode?: boolean
   onClose: () => void
   onSave: (day: number, answer: string, photoPath?: string, photoUrl?: string) => Promise<void>
   onComplete: (day: number) => Promise<void>
@@ -60,7 +61,7 @@ function renderLetterParagraph(text: string, focus: string) {
     : part)
 }
 
-export function DayExperience({ day, spaceId, userId, progress, demo = false, guestMode = false, onClose, onSave, onComplete }: Props) {
+export function DayExperience({ day, spaceId, userId, progress, demo = false, guestMode = false, publicMode = false, onClose, onSave, onComplete }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [answer, setAnswer] = useState(progress?.answer ?? '')
   const [photoPath, setPhotoPath] = useState(progress?.photo_path ?? '')
@@ -264,24 +265,35 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
             </>
           )}
 
-          {day.kind === 'activity' && (
+          {day.kind === 'activity' && (publicMode ? (
+            <div className="activity-response">
+              <p>{day.prompt}</p>
+              <p>{progress?.answer || 'Todavía no hay una respuesta compartida.'}</p>
+            </div>
+          ) : (
             <form className="activity-response" onSubmit={saveText}>
               <label htmlFor="day-answer">{day.prompt}</label>
               <textarea id="day-answer" value={answer} onChange={(event) => { setAnswer(event.target.value); setSaved(false) }} maxLength={2000} rows={5} placeholder="Escribe aquí, solo para ustedes…" />
               <div className="response-meta"><span>{answer.length}/2000</span><button type="submit" className="secondary-button" disabled={busy}>{busy ? 'Guardando…' : saved ? 'Guardar cambios' : 'Guardar respuesta'}</button></div>
             </form>
-          )}
+          ))}
 
           {day.kind === 'photo' && (
             <div className="photo-activity">
               <p className="photo-prompt">{day.prompt}</p>
-              {progress?.photo_url ? <img className="uploaded-memory" src={progress.photo_url} alt={`Postal privada del día ${day.day}`} /> : <div className="photo-placeholder"><ImagePlus size={28} aria-hidden="true" /><span>Tu postal aparecerá aquí</span></div>}
-              <label className="upload-button">
-                <Upload size={16} aria-hidden="true" /> {busy ? 'Subiendo…' : photoPath ? 'Elegir otra foto' : 'Elegir una foto'}
-                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadPhoto} disabled={busy} />
-              </label>
-              <p className="upload-hint">JPG, PNG o WebP · hasta 10 MB · visible solo para ustedes</p>
-              {day.prompt && <form className="activity-response photo-caption" onSubmit={saveText}><label htmlFor="photo-note">Una nota para acompañar la foto (opcional)</label><textarea id="photo-note" value={answer} onChange={(event) => { setAnswer(event.target.value); setSaved(false) }} maxLength={2000} rows={3} placeholder="¿Qué te gustaría recordar de este lugar?" /><div className="response-meta"><span>{answer.length}/2000</span><button type="submit" className="secondary-button" disabled={busy}>{busy ? 'Guardando…' : 'Guardar nota'}</button></div></form>}
+              {progress?.photo_url ? <img className="uploaded-memory" src={progress.photo_url} alt={`Postal compartida del día ${day.day}`} /> : <div className="photo-placeholder"><ImagePlus size={28} aria-hidden="true" /><span>{publicMode ? 'Todavía no hay postal compartida' : 'Tu postal aparecerá aquí'}</span></div>}
+              {publicMode ? (
+                progress?.answer && <p className="photo-prompt">{progress.answer}</p>
+              ) : (
+                <>
+                  <label className="upload-button">
+                    <Upload size={16} aria-hidden="true" /> {busy ? 'Subiendo…' : photoPath ? 'Elegir otra foto' : 'Elegir una foto'}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadPhoto} disabled={busy} />
+                  </label>
+                  <p className="upload-hint">JPG, PNG o WebP · hasta 10 MB · visible solo para ustedes</p>
+                  {day.prompt && <form className="activity-response photo-caption" onSubmit={saveText}><label htmlFor="photo-note">Una nota para acompañar la foto (opcional)</label><textarea id="photo-note" value={answer} onChange={(event) => { setAnswer(event.target.value); setSaved(false) }} maxLength={2000} rows={3} placeholder="¿Qué te gustaría recordar de este lugar?" /><div className="response-meta"><span>{answer.length}/2000</span><button type="submit" className="secondary-button" disabled={busy}>{busy ? 'Guardando…' : 'Guardar nota'}</button></div></form>}
+                </>
+              )}
             </div>
           )}
 
@@ -300,12 +312,16 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
           )}
 
           {feedback && <p className={`form-feedback ${feedback.startsWith('Misión') || feedback.startsWith('Postal') || feedback.startsWith('Tu recuerdo') ? 'form-success' : 'form-error'}`} role="status">{feedback}</p>}
-          <div className="day-actions no-print">
-            {alreadyComplete ? <div className="completed-pill"><Check size={15} aria-hidden="true" /> Regalo guardado en tus recuerdos</div> : <button type="button" className="primary-button" onClick={complete} disabled={busy || !canComplete}>{busy ? 'Guardando…' : day.kind === 'letter' || day.kind === 'birthday' ? 'Guardar en mis recuerdos' : 'Marcar misión como cumplida'}<Sparkles size={16} aria-hidden="true" /></button>}
-            {day.kind === 'game' && !questionsDone && <span className="action-hint">Completa las {day.questions?.length ?? 0} preguntas para recibir tu copo.</span>}
-            {photoRequired && !photoPath && <span className="action-hint">Sube una foto para guardar esta postal.</span>}
-            {requiresGiftReveal && !giftRevealed && <span className="action-hint">{day.day === 25 ? 'Abre primero tu regalo de Navidad.' : 'Abre primero tu sorpresa dorada.'}</span>}
-          </div>
+          {publicMode ? (
+            alreadyComplete && <div className="day-actions no-print"><div className="completed-pill"><Check size={15} aria-hidden="true" /> Regalo guardado en tus recuerdos</div></div>
+          ) : (
+            <div className="day-actions no-print">
+              {alreadyComplete ? <div className="completed-pill"><Check size={15} aria-hidden="true" /> Regalo guardado en tus recuerdos</div> : <button type="button" className="primary-button" onClick={complete} disabled={busy || !canComplete}>{busy ? 'Guardando…' : day.kind === 'letter' || day.kind === 'birthday' ? 'Guardar en mis recuerdos' : 'Marcar misión como cumplida'}<Sparkles size={16} aria-hidden="true" /></button>}
+              {day.kind === 'game' && !questionsDone && <span className="action-hint">Completa las {day.questions?.length ?? 0} preguntas para recibir tu copo.</span>}
+              {photoRequired && !photoPath && <span className="action-hint">Sube una foto para guardar esta postal.</span>}
+              {requiresGiftReveal && !giftRevealed && <span className="action-hint">{day.day === 25 ? 'Abre primero tu regalo de Navidad.' : 'Abre primero tu sorpresa dorada.'}</span>}
+            </div>
+          )}
         </div>
       </div>
     </dialog>

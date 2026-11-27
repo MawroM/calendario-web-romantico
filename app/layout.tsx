@@ -3,9 +3,10 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: '32 días más cerca de ti',
-  description: 'Un calendario privado de adviento con cartas, postales y pequeñas sorpresas para compartir a la distancia.',
+  title: '32 días más cerca de ti · Calendario de Melissa',
+  description: 'Un calendario de adviento con cartas, recuerdos y pequeñas sorpresas para Melissa.',
   applicationName: 'Nuestro pequeño universo',
+  robots: { index: false, follow: false },
   openGraph: {
     title: '32 días más cerca de ti',
     description: 'Una sorpresa cada día, aunque nos separen kilómetros.',

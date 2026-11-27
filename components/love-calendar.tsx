@@ -15,6 +15,7 @@ import type { LoveProgress, LoveSpace, LoveTravelPostcard } from '@/lib/love/typ
 
 type View = 'admin' | 'calendar' | 'postcards'
 type SharedData = { progress: LoveProgress[]; rewards: { user_id: string; snowflakes: number }[]; travelPostcards: LoveTravelPostcard[] }
+type PublicCalendarPayload = { userId: string; displayName: string; space: LoveSpace; sharedData: SharedData }
 
 export function LoveCalendar({ adminOnly = false }: { adminOnly?: boolean }) {
   const supabase = createClient()
@@ -44,6 +45,18 @@ export function LoveCalendar({ adminOnly = false }: { adminOnly?: boolean }) {
   if (!user && inviteCode) return <GuestInviteScreen error />
   if (!user) return <GuestInviteScreen />
   return <AuthenticatedCalendar user={user} adminOnly={adminOnly} inviteCode={inviteCode} />
+}
+
+export function PublicLoveCalendar() {
+  const { data, error, isLoading } = useSWR<PublicCalendarPayload>('/api/public-calendar', async (url: string) => {
+    const response = await fetch(url, { cache: 'no-store' })
+    if (!response.ok) throw new Error('Could not load public calendar')
+    return response.json() as Promise<PublicCalendarPayload>
+  }, { revalidateOnFocus: true, dedupingInterval: 30_000 })
+
+  if (isLoading) return <LoadingScreen />
+  if (error || !data) return <MessageScreen title="No pudimos abrir el calendario" message="Vuelve a intentarlo en un momento." onRetry={() => void mutate('/api/public-calendar')} />
+  return <CalendarWorkspace publicMode publicData={data.sharedData} userId={data.userId} displayName={data.displayName} space={data.space} />
 }
 
 type GuestSession = { userId: string; displayName: string; space: LoveSpace }
@@ -90,8 +103,8 @@ function AuthenticatedCalendar({ user, adminOnly, inviteCode }: { user: User; ad
   return <CalendarWorkspace adminOnly={adminOnly} userId={user.id} displayName={displayName} space={space} />
 }
 
-function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId, displayName, space, onExitDemo }: { demo?: boolean; guestMode?: boolean; adminOnly?: boolean; userId: string; displayName: string; space: LoveSpace; onExitDemo?: () => void }) {
-  const supabase = demo || guestMode ? null : createClient()
+function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicMode = false, publicData, userId, displayName, space, onExitDemo }: { demo?: boolean; guestMode?: boolean; adminOnly?: boolean; publicMode?: boolean; publicData?: SharedData; userId: string; displayName: string; space: LoveSpace; onExitDemo?: () => void }) {
+  const supabase = demo || guestMode || publicMode ? null : createClient()
   const [view, setView] = useState<View>(adminOnly ? 'admin' : 'calendar')
   const [selectedDay, setSelectedDay] = useState<LoveDay | null>(null)
   const [openingDay, setOpeningDay] = useState<number | null>(null)
@@ -121,7 +134,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId,
     setOpeningDay(null)
   }
 
-  const { data: sharedData, error: sharedError, isLoading: sharedLoading, mutate: refreshShared } = useSWR<SharedData>(demo ? null : ['love-progress', space.id], async () => {
+  const { data: fetchedSharedData, error: fetchedSharedError, isLoading: fetchedSharedLoading, mutate: refreshShared } = useSWR<SharedData>(demo || publicMode ? null : ['love-progress', space.id], async () => {
     if (guestMode) {
       const response = await fetch('/api/guest/data', { cache: 'no-store' })
       if (!response.ok) throw new Error('Could not load private memories')
@@ -148,6 +161,9 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId,
     return { progress, rewards: rewardResult.data ?? [], travelPostcards }
   }, { revalidateOnFocus: true, dedupingInterval: 15_000 })
 
+  const sharedData = publicMode ? publicData : fetchedSharedData
+  const sharedError = publicMode ? undefined : fetchedSharedError
+  const sharedLoading = publicMode ? false : fetchedSharedLoading
   const progress = demo ? demoProgress : sharedData?.progress ?? []
   const myProgress = useMemo(() => progress.filter((item) => item.user_id === userId), [progress, userId])
   const completedCount = myProgress.filter((item) => Boolean(item.completed_at)).length
@@ -174,6 +190,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId,
   }, [adminOnly, demo, hasUnseenContributions, refreshShared, sharedData, space.id, supabase])
 
   async function saveTravelPostcard(photoPath: string, caption: string, demoPhotoUrl?: string) {
+    if (publicMode) return
     if (demo) {
       setDemoTravelPostcards((current) => [{ id: crypto.randomUUID(), space_id: space.id, user_id: userId, photo_path: photoPath, photo_url: demoPhotoUrl, caption: caption || null, created_at: new Date().toISOString() }, ...current])
       return
@@ -195,6 +212,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId,
   }
 
   async function saveProgress(day: number, answer: string, photoPath?: string, photoUrl?: string) {
+    if (publicMode) return
     if (demo) {
       setDemoProgress((current) => {
         const existing = current.find((item) => item.day_index === day && item.user_id === userId)
@@ -228,6 +246,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId,
   }
 
   async function completeDay(day: number) {
+    if (publicMode) return
     if (demo) {
       setDemoProgress((current) => {
         const existing = current.find((item) => item.day_index === day && item.user_id === userId)
@@ -278,7 +297,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId,
   }
 
   const testMode = demo
-  const welcome = space.created_by === userId || guestMode ? 'Hola Melissa' : displayName ? `Hola ${displayName}` : 'Hola, amor'
+  const welcome = publicMode || space.created_by === userId || guestMode ? 'Hola Melissa' : displayName ? `Hola ${displayName}` : 'Hola, amor'
 
   return (
     <main className="calendar-app">
@@ -321,7 +340,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId,
         </div>
         <div className="hero-bottom-note"><Snowflake size={14} aria-hidden="true" /> Hecho con amor, para que la distancia pese un poquito menos.</div>
       </section>
-      {!adminOnly && <p className="shared-visibility-note" role="note">Lo que compartas aquí lo podremos ver los dos. Cuando tu pareja revise una respuesta o una foto, aparecerá «Ya lo vi» junto a ese recuerdo.</p>}
+      {publicMode ? <p className="shared-visibility-note" role="note">Este calendario es público: cualquiera que visite esta dirección puede ver las cartas, respuestas y fotos compartidas.</p> : !adminOnly && <p className="shared-visibility-note" role="note">Lo que compartas aquí lo podremos ver los dos. Cuando tu pareja revise una respuesta o una foto, aparecerá «Ya lo vi» junto a ese recuerdo.</p>}
 
       {demo && <aside className="demo-note"><LockKeyhole size={16} aria-hidden="true" /><p>Estás explorando una demo privada. Para guardar fotos, respuestas y recompensas, crea una cuenta e inicia sesión.</p></aside>}
       {sharedLoading && !demo ? <div className="loading-inline"><span className="loading-dot" /> Preparando vuestros recuerdos…</div> : null}
@@ -348,7 +367,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId,
           </section>
         </>
       ) : (
-        <PostcardsView demo={Boolean(demo)} guestMode={guestMode} spaceId={space.id} userId={userId} travelPostcards={travelPostcards} activityPostcards={activityPostcards} onSave={saveTravelPostcard} onBackToCalendar={() => setView('calendar')} />
+        <PostcardsView demo={Boolean(demo)} guestMode={guestMode} publicMode={publicMode} spaceId={space.id} userId={userId} travelPostcards={travelPostcards} activityPostcards={activityPostcards} onSave={saveTravelPostcard} onBackToCalendar={() => setView('calendar')} />
       )}
 
         </>
@@ -356,20 +375,20 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId,
 
       <footer className="calendar-footer"><span><Heart size={13} fill="currentColor" aria-hidden="true" /> Hecho para ti, desde lejos.</span><span>Diciembre 2026 · Enero 2027</span></footer>
 
-      {selectedDay && <DayExperience key={selectedDay.day} day={selectedDay} spaceId={space.id} userId={userId} demo={demo} guestMode={guestMode} progress={progress.find((item) => item.day_index === selectedDay.day && item.user_id === userId)} onClose={closeGift} onSave={saveProgress} onComplete={completeDay} />}
+      {selectedDay && <DayExperience key={selectedDay.day} day={selectedDay} spaceId={space.id} userId={userId} demo={demo} guestMode={guestMode} publicMode={publicMode} progress={progress.find((item) => item.day_index === selectedDay.day && item.user_id === userId)} onClose={closeGift} onSave={saveProgress} onComplete={completeDay} />}
     </main>
   )
 }
 
-function PostcardsView({ demo, guestMode, spaceId, userId, travelPostcards, activityPostcards, onSave, onBackToCalendar }: { demo: boolean; guestMode: boolean; spaceId: string; userId: string; travelPostcards: LoveTravelPostcard[]; activityPostcards: LoveProgress[]; onSave: (photoPath: string, caption: string, demoPhotoUrl?: string) => Promise<void>; onBackToCalendar: () => void }) {
+function PostcardsView({ demo, guestMode, publicMode, spaceId, userId, travelPostcards, activityPostcards, onSave, onBackToCalendar }: { demo: boolean; guestMode: boolean; publicMode: boolean; spaceId: string; userId: string; travelPostcards: LoveTravelPostcard[]; activityPostcards: LoveProgress[]; onSave: (photoPath: string, caption: string, demoPhotoUrl?: string) => Promise<void>; onBackToCalendar: () => void }) {
   const total = travelPostcards.length + activityPostcards.length
   return (
     <section className="postcards-section">
       <div className="postcards-heading"><div><p className="eyebrow">POSTALES DESDE ESPAÑA</p><h2>Un álbum de <em>pequeños momentos</em></h2><p>Fotos del viaje y recuerdos guardados en las actividades.</p></div><span className="album-counter"><Camera size={16} aria-hidden="true" /> {total} {total === 1 ? 'postal' : 'postales'}</span></div>
-      <TravelPostcardUploader demo={demo} guestMode={guestMode} spaceId={spaceId} userId={userId} onSave={onSave} />
+      {!publicMode && <TravelPostcardUploader demo={demo} guestMode={guestMode} spaceId={spaceId} userId={userId} onSave={onSave} />}
       {travelPostcards.length > 0 && <div className="postcards-group"><h3>Postales del viaje <span>{travelPostcards.length}</span></h3><div className="postcard-grid">{travelPostcards.filter((item) => item.photo_url).map((item) => <article className="postcard" key={item.id}><div className="postcard-image"><img src={item.photo_url ?? ''} alt="Foto guardada como postal del viaje" loading="lazy" /><span>DEL VIAJE · {new Date(item.created_at).toLocaleDateString('es-ES')}</span></div><div className="postcard-copy"><strong>Un recuerdo de España</strong>{item.caption && <p>{item.caption}</p>}{item.user_id === userId && item.owner_seen_at && <span className="owner-seen-inline" role="status">Ya lo vi</span>}</div></article>)}</div></div>}
       {activityPostcards.length > 0 && <div className="postcards-group"><h3>Fotos de las actividades <span>{activityPostcards.length}</span></h3><div className="postcard-grid">{activityPostcards.map((item) => { const day = loveDays.find((entry) => entry.day === item.day_index); return <article className="postcard" key={`${item.user_id}-${item.day_index}`}><div className="postcard-image"><img src={item.photo_url ?? ''} alt={`Postal del día ${item.day_index}${day ? `: ${day.title}` : ''}`} loading="lazy" /><span>{String(item.day_index).padStart(2, '0')} · {day?.date}</span></div><div className="postcard-copy"><strong>{day?.title ?? 'Un recuerdo vuestro'}</strong>{item.answer && <p>{item.answer}</p>}{item.user_id === userId && item.owner_seen_at && <span className="owner-seen-inline" role="status">Ya lo vi</span>}</div></article> })}</div></div>}
-      {total === 0 && <div className="empty-album"><div className="empty-album-icon"><Camera size={24} aria-hidden="true" /></div><h3>El álbum empieza con una foto</h3><p>Sube una postal del viaje o guarda una foto en cualquiera de las actividades; ambas aparecerán aquí para volver a ellas.</p><button type="button" className="secondary-button" onClick={onBackToCalendar}>Volver al calendario <ArrowRight size={15} aria-hidden="true" /></button></div>}
+      {total === 0 && <div className="empty-album"><div className="empty-album-icon"><Camera size={24} aria-hidden="true" /></div><h3>El álbum empieza con una foto</h3><p>{publicMode ? 'Todavía no hay postales compartidas en este calendario.' : 'Sube una postal del viaje o guarda una foto en cualquiera de las actividades; ambas aparecerán aquí para volver a ellas.'}</p><button type="button" className="secondary-button" onClick={onBackToCalendar}>Volver al calendario <ArrowRight size={15} aria-hidden="true" /></button></div>}
     </section>
   )
 }

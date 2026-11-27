@@ -1,5 +1,5 @@
-import { LoveCalendar } from '@/components/love-calendar'
+import { PublicLoveCalendar } from '@/components/love-calendar'
 
 export default function Page() {
-  return <LoveCalendar />
+  return <PublicLoveCalendar />
 }
