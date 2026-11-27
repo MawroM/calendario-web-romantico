@@ -106,7 +106,9 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
   }, [])
 
   function openGift(day: LoveDay) {
-    if (openingDay !== null) return
+    const unlockTime = getUnlockDate(day.day).getTime()
+    const unlocked = demo || (now !== null && now >= unlockTime)
+    if (!unlocked || openingDay !== null) return
     setOpeningDay(day.day)
     window.setTimeout(() => setSelectedDay(day), 680)
   }
@@ -231,7 +233,7 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
     await mutate('auth-user', null, false)
   }
 
-  const testMode = demo || process.env.NODE_ENV === 'development'
+  const testMode = demo
   const welcome = displayName ? `Hola, ${displayName}` : 'Hola, amor'
 
   return (
@@ -337,10 +339,10 @@ function GiftTile({ day, locked, completed, seenLabel, opening, countdown, onOpe
   } as Record<number, string>)[day.day] ?? ''
   const dayClass = `gift-tile ${day.kind === 'birthday' ? 'gift-tile-gold' : ''} ${seasonalClass} ${locked ? 'gift-tile-locked' : ''} ${completed ? 'gift-tile-completed' : ''} ${opening ? 'gift-tile-opening' : ''}`
   return (
-    <button type="button" className={dayClass} onClick={onOpen} aria-busy={opening} aria-label={locked ? `Día ${day.day}, ${day.title}. Se abre en ${countdown ?? 'un momento'}.` : `Día ${day.day}, ${day.title}${completed ? ', completado' : ''}${seenLabel ? `, ${seenLabel}` : ''}. Abrir regalo.`}>
+    <button type="button" className={dayClass} onClick={onOpen} disabled={locked || opening} aria-busy={opening} aria-label={locked ? `Día ${day.day}, ${day.title}. Bloqueado. Se abre en ${countdown ?? 'un momento'}.` : `Día ${day.day}, ${day.title}${completed ? ', completado' : ''}${seenLabel ? `, ${seenLabel}` : ''}. Abrir regalo.`}>
       <span className="gift-tile-top"><span className="gift-day-number">{String(day.day).padStart(2, '0')}</span><span className="gift-status" aria-hidden="true">{locked ? <LockKeyhole size={13} /> : completed ? <Check size={14} /> : <Sparkles size={14} />}</span></span>
       <span className="gift-box" aria-hidden="true"><span className="gift-lid" /><span className="gift-ribbon-piece gift-ribbon-vertical-top" /><span className="gift-ribbon-piece gift-ribbon-vertical-bottom" /><span className="gift-ribbon-piece gift-ribbon-horizontal-left" /><span className="gift-ribbon-piece gift-ribbon-horizontal-right" /><span className="gift-bow"><span className="gift-bow-tail gift-bow-tail-left" /><span className="gift-bow-tail gift-bow-tail-right" /><span className="gift-bow-loop gift-bow-loop-left" /><span className="gift-bow-loop gift-bow-loop-right" /><span className="gift-bow-knot" /></span></span>
-      <span className="gift-tile-bottom"><span className="gift-date">{day.date}</span><strong>{day.title}</strong><span className="gift-kind">{locked ? countdown ?? 'Calculando…' : seenLabel ?? (completed ? 'Guardado en tus recuerdos' : day.label)}</span></span>
+      <span className="gift-tile-bottom"><span className="gift-date">{day.date}</span><strong>{day.title}</strong><span className={`gift-kind${locked ? ' gift-countdown' : ''}`}>{locked ? `Se abre en ${countdown ?? 'Calculando…'}` : seenLabel ?? (completed ? 'Guardado en tus recuerdos' : day.label)}</span></span>
       {day.kind === 'birthday' && <span className="birthday-corner" aria-hidden="true">✦</span>}
     </button>
   )

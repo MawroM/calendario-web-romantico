@@ -253,7 +253,10 @@
 .gift-tile:hover { z-index: 1; transform: translateY(-3px); border-color: #d2bd9d; box-shadow: 0 10px 23px rgba(55,65,50,.09); }
 .gift-tile:hover::after { opacity: .85; }
 .gift-tile-gold { --gift-color: #a77b32; --gift-color-light: #e1c172; --gift-color-shadow: #74511e; border-color: #d9c699; background: #faf5e8; }
-.gift-tile-locked { --gift-color: #6d7d72; --gift-color-light: #aab6a8; --gift-color-shadow: #45564a; background: #f6f4ee; }
+ .gift-tile-locked { --gift-color: #6d7d72; --gift-color-light: #aab6a8; --gift-color-shadow: #45564a; background: #f6f4ee; cursor: not-allowed; }
+ .gift-tile-locked:hover { transform: none; border-color: #e6ded0; box-shadow: none; }
+ .gift-tile-locked:hover::after { opacity: 0; }
+ .gift-countdown { color: #42584a; font-weight: 600; font-variant-numeric: tabular-nums; }
 .gift-tile-completed { border-color: #c8d4c6; background: #f5f8f2; }
 .gift-tile.gift-tile-christmas { --gift-color: #a52e3a; --gift-color-light: #e5b45f; --gift-color-shadow: #69202b; border-color: #b9cbb7; background: #f1f5ec; }
 .gift-tile-christmas .gift-box { border-color: rgba(38,91,57,.3); background-color: #dce9d9; background-image: radial-gradient(circle at 17% 21%, rgba(255,255,255,.8) 0 2px, transparent 2.6px), radial-gradient(circle at 81% 67%, rgba(255,255,255,.8) 0 2px, transparent 2.6px), linear-gradient(145deg, rgba(255,255,255,.42), transparent 48%, rgba(35,70,43,.08)), repeating-linear-gradient(135deg, rgba(255,255,255,.12) 0 2px, transparent 2px 9px); }
