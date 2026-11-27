@@ -248,7 +248,7 @@ function GiftTile({ day, locked, completed, opening, countdown, onOpen }: { day:
   return (
     <button type="button" className={dayClass} onClick={onOpen} aria-busy={opening} aria-label={locked ? `Día ${day.day}, ${day.title}. Se abre en ${countdown ?? 'un momento'}.` : `Día ${day.day}, ${day.title}${completed ? ', completado' : ''}. Abrir regalo.`}>
       <span className="gift-tile-top"><span className="gift-day-number">{String(day.day).padStart(2, '0')}</span><span className="gift-status" aria-hidden="true">{locked ? <LockKeyhole size={13} /> : completed ? <Check size={14} /> : <Sparkles size={14} />}</span></span>
-      <span className="gift-box" aria-hidden="true"><img className="gift-wrap-image" src="/gift-ribbon-reference.png" alt="" /></span>
+      <span className="gift-box" aria-hidden="true"><span className="gift-ribbon-piece gift-ribbon-vertical-top" /><span className="gift-ribbon-piece gift-ribbon-vertical-bottom" /><span className="gift-ribbon-piece gift-ribbon-horizontal-left" /><span className="gift-ribbon-piece gift-ribbon-horizontal-right" /><span className="gift-bow" /></span>
       <span className="gift-tile-bottom"><span className="gift-date">{day.date}</span><strong>{day.title}</strong><span className="gift-kind">{locked ? countdown ?? 'Calculando…' : completed ? 'Guardado en tus recuerdos' : day.label}</span></span>
       {day.kind === 'birthday' && <span className="birthday-corner" aria-hidden="true">✦</span>}
     </button>
