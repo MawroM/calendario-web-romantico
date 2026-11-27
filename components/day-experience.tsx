@@ -1,12 +1,15 @@
 'use client'
 
 import { FormEvent, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Download, Flower2, Gift, Heart, ImagePlus, Leaf, Mail, Moon, Plane, Snowflake, Sparkles, Sun, Upload, X } from 'lucide-react'
+import { ArrowRight, Check, Download, ExternalLink, Flower2, Gift, Heart, ImagePlus, Leaf, Mail, Moon, Plane, Snowflake, Sparkles, Sun, Upload, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { LoveDay } from '@/lib/love/calendar'
 import { LoveAlbum } from '@/components/love-album'
 import type { LoveProgress } from '@/lib/love/types'
 import { createClient } from '@/lib/supabase/client'
+
+const specialPageUrl = 'https://readdy.cc/preview/79588a6b-88ca-4fb2-a2e1-683df1235ef4/16305915'
+const specialPageDays = new Set([3, 24, 25, 31, 32])
 
 type Props = {
   day: LoveDay
@@ -174,6 +177,7 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
   const letterTheme = letterDesigns[day.day]?.theme ?? 'classic'
   const LetterMotif = letterMotifs[letterTheme] ?? Heart
   const dialogTheme = ({ 3: 'gold', 24: 'christmas', 25: 'gold', 31: 'midnight', 32: 'newyear' } as Record<number, string>)[day.day]
+  const showSpecialPage = specialPageDays.has(day.day)
 
   return (
     <dialog ref={dialogRef} className={`day-dialog ${day.kind === 'birthday' ? 'day-dialog-birthday' : ''} ${dialogTheme ? `day-dialog-themed day-dialog-theme-${dialogTheme}` : ''}`} aria-labelledby="day-dialog-title" onCancel={(event) => { event.preventDefault(); onClose() }} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
@@ -184,6 +188,13 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
           <p className="eyebrow">{day.date.toUpperCase()} · {day.label.toUpperCase()}</p>
           <h2 id="day-dialog-title">{day.title}</h2>
           <p className="day-detail-intro">{day.intro}</p>
+
+          {showSpecialPage && (
+            <a className="special-page-button no-print" href={specialPageUrl} target="_blank" rel="noopener noreferrer" aria-label="Abrir la página especial en una pestaña nueva">
+              <span className="special-page-button-copy"><Sparkles size={18} aria-hidden="true" /><span><strong>Abrir la página especial</strong><small>Una sorpresa preparada para ti</small></span></span>
+              <ExternalLink size={18} aria-hidden="true" />
+            </a>
+          )}
 
           {requiresGiftReveal && !giftRevealed && (
             <button type="button" className="gift-reveal-button" onClick={() => setGiftRevealed(true)}><Gift size={18} aria-hidden="true" /> {day.day === 25 ? 'Abrir tu regalo de Navidad' : 'Abrir tu sorpresa dorada'} <Sparkles size={16} aria-hidden="true" /></button>
