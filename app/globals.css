@@ -440,8 +440,12 @@
 .letter-print-header > span svg { width: 21px; height: 21px; }
 .letter-ornament { position: relative; z-index: 3; margin-bottom: 13px; color: var(--letter-accent, var(--gold)); text-align: center; }
 .letter-ornament svg { width: 21px; height: 21px; }
-.letter-signoff { position: relative; z-index: 3; margin-top: 23px !important; color: var(--wine); font-style: italic; text-align: right; }
-.letter-signoff span { font-size: 17px; }
+  .letter-dedication { position: relative; z-index: 3; margin: 0 0 18px !important; color: var(--letter-accent, var(--gold)); font-size: 12px; font-style: italic; text-align: center; }
+  .letter-signoff { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; margin: 21px 0 0 !important; color: var(--wine); text-align: right; }
+  .letter-signoff-line { font-size: 13px; font-style: italic; }
+  .letter-signature { display: block; width: 136px; max-width: 100%; height: 58px; margin: -2px 0 -5px; object-fit: contain; object-position: right center; }
+  .letter-signer-name { color: var(--wine); font-size: 14px; font-weight: 600; }
+  .letter-signer-role { margin-top: 2px; color: #7c655f; font-size: 11px; font-style: italic; }
 .print-hint { margin: 8px 0 0; color: #899087; font-size: 9px; }
 .birthday-reveal { width: 100%; min-height: 54px; margin: 0 0 17px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid #d7c38f; border-radius: 4px; background: linear-gradient(110deg, #f8f1df, #fffaf0); color: #806337; font-size: 12px; font-weight: 600; cursor: pointer; }
 .birthday-reveal:hover { background: #f4e8c8; }
@@ -601,19 +605,29 @@
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 @media print {
-  @page { margin: 20mm; }
+  @page { size: A4 portrait; margin: 12mm; }
+  html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+  body { margin: 0 !important; }
   body * { visibility: hidden !important; }
-  .day-dialog { position: fixed !important; inset: 0 auto auto 0 !important; width: 100% !important; max-width: none !important; max-height: none !important; overflow: visible !important; border: 0 !important; box-shadow: none !important; background: white !important; }
-  .day-dialog-inner, .day-dialog-inner * { visibility: visible !important; }
-  .day-detail-ribbon, .dialog-close, .no-print, .day-detail-intro, .day-detail-content > .eyebrow { display: none !important; }
-  .day-detail-content { padding: 0 !important; }
+  main { position: static !important; width: auto !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; background: #fff !important; }
+  main > :not(.day-dialog) { display: none !important; }
+  .day-dialog { display: block !important; position: static !important; inset: auto !important; width: 100% !important; max-width: none !important; height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; overflow: visible !important; transform: none !important; border: 0 !important; box-shadow: none !important; background: white !important; }
+  .day-dialog::backdrop { display: none !important; }
+  .day-dialog, .day-dialog * { visibility: visible !important; }
+  .day-detail-ribbon, .dialog-close, .no-print, .day-detail-intro, .day-detail-content > .eyebrow, .birthday-reveal, .birthday-note { display: none !important; }
+  .day-detail-content { margin: 0 !important; padding: 0 !important; }
   .day-detail-content h2 { display: none !important; }
-  .printable-letter { box-sizing: border-box !important; margin: 0 !important; border: 1px solid #dfd5c5 !important; padding: 34px 38px 32px !important; color: #26382f !important; font-size: 11pt !important; line-height: 1.75 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; break-inside: avoid; }
+  .printable-letter { box-sizing: border-box !important; display: block !important; width: 100% !important; margin: 0 !important; border: 1px solid #dfd5c5 !important; padding: 9mm 11mm !important; color: #26382f !important; font-size: 10pt !important; line-height: 1.45 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; break-inside: avoid; page-break-inside: avoid; }
   .printable-letter::before { display: block !important; }
-  .letter-print-header { position: relative; z-index: 1; display: block !important; margin: 0 0 22px; padding: 0 20px 16px; border-bottom: 1px solid color-mix(in srgb, var(--letter-accent) 30%, transparent); }
-  .letter-print-header h3 { font-size: 25pt; }
+  .letter-print-header { position: relative; z-index: 1; display: block !important; margin: 0 0 12px; padding: 0 16px 10px; border-bottom: 1px solid color-mix(in srgb, var(--letter-accent) 30%, transparent); }
+  .letter-print-header h3 { font-size: 23pt; line-height: 1.15; }
+  .letter-dedication { margin: 0 0 12px !important; font-size: 10pt !important; }
+  .printable-letter > p { margin: 0 0 9px; }
   .letter-ornament { display: none !important; }
   .letter-art { display: block !important; }
-  .letter-signoff { color: #713940 !important; }
+  .letter-signoff { margin-top: 12px !important; color: #713940 !important; }
+  .letter-signature { width: 108px; height: 48px; }
+  .letter-signer-name { color: #713940 !important; font-size: 12px; }
+  .letter-signer-role { color: #7c655f !important; font-size: 9px; }
   .printable-letter, .printable-letter * { visibility: visible !important; }
 }

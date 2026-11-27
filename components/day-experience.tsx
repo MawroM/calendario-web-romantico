@@ -204,11 +204,17 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
                   <span aria-hidden="true"><LetterMotif strokeWidth={1.5} /></span>
                 </header>
                 <div className="letter-ornament" aria-hidden="true"><LetterMotif strokeWidth={1.5} /></div>
+                {day.dedication && <p className="letter-dedication">{day.dedication}</p>}
                 {day.letter?.map((paragraph, index) => <p key={index}>{renderLetterParagraph(paragraph, letterDesigns[day.day]?.focus ?? '')}</p>)}
-                <p className="letter-signoff">Con todo mi cariño,<br /><span>siempre cerquita</span></p>
+                <footer className="letter-signoff">
+                  <span className="letter-signoff-line">Con todo mi amor,</span>
+                  <img className="letter-signature" src="/firma.png" alt="Firma de Mauro Andres Morales" />
+                  <strong className="letter-signer-name">Mauro Andres Morales</strong>
+                  <span className="letter-signer-role">el novio enamorado</span>
+                </footer>
               </article>
               <button type="button" className="secondary-button no-print" onClick={() => window.print()}><Download size={16} aria-hidden="true" /> Guardar esta carta como PDF</button>
-              <p className="print-hint no-print">Para conservar los colores, activa “Gráficos de fondo” y elige “Guardar como PDF”.</p>
+              <p className="print-hint no-print">La carta se ajusta a una hoja A4. En la impresión, elige “Guardar como PDF”.</p>
             </>
           )}
 
