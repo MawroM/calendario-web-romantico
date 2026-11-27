@@ -17,6 +17,7 @@ type Props = {
   userId: string
   progress?: LoveProgress
   demo?: boolean
+  guestMode?: boolean
   onClose: () => void
   onSave: (day: number, answer: string, photoPath?: string, photoUrl?: string) => Promise<void>
   onComplete: (day: number) => Promise<void>
@@ -59,7 +60,7 @@ function renderLetterParagraph(text: string, focus: string) {
     : part)
 }
 
-export function DayExperience({ day, spaceId, userId, progress, demo = false, onClose, onSave, onComplete }: Props) {
+export function DayExperience({ day, spaceId, userId, progress, demo = false, guestMode = false, onClose, onSave, onComplete }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [answer, setAnswer] = useState(progress?.answer ?? '')
   const [photoPath, setPhotoPath] = useState(progress?.photo_path ?? '')
@@ -120,6 +121,37 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
       } catch {
         URL.revokeObjectURL(previewUrl)
         setFeedback('No pudimos preparar la postal de prueba.')
+      } finally {
+        setBusy(false)
+        input.value = ''
+      }
+      return
+    }
+
+    if (guestMode) {
+      let uploadedPath: string | undefined
+      const formData = new FormData()
+      formData.set('file', file)
+      formData.set('kind', 'day')
+      formData.set('day', String(day.day))
+      try {
+        const response = await fetch('/api/guest/photos', { method: 'POST', body: formData })
+        if (!response.ok) throw new Error('Could not upload photo')
+        const result = await response.json() as { photoPath: string }
+        uploadedPath = result.photoPath
+        setPhotoPath(result.photoPath)
+        await onSave(day.day, answer.trim(), result.photoPath)
+        setSaved(true)
+        setFeedback('Postal guardada. Solo pueden acceder quienes tengan el enlace privado.')
+      } catch {
+        if (uploadedPath) {
+          await fetch('/api/guest/photos', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ photoPath: uploadedPath }),
+          }).catch(() => undefined)
+        }
+        setFeedback('No pudimos guardar la postal. Comprueba tu conexión e inténtalo otra vez.')
       } finally {
         setBusy(false)
         input.value = ''

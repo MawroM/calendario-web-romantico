@@ -9,6 +9,7 @@ type Props = {
   spaceId: string
   userId: string
   demo: boolean
+  guestMode?: boolean
   onSave: (photoPath: string, caption: string, demoPhotoUrl?: string) => Promise<void>
 }
 
@@ -21,7 +22,7 @@ function readAsDataUrl(file: File) {
   })
 }
 
-export function TravelPostcardUploader({ spaceId, userId, demo, onSave }: Props) {
+export function TravelPostcardUploader({ spaceId, userId, demo, guestMode = false, onSave }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [caption, setCaption] = useState('')
@@ -62,6 +63,36 @@ export function TravelPostcardUploader({ spaceId, userId, demo, onSave }: Props)
     setBusy(true)
     setMessage(null)
     const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp'
+    if (guestMode) {
+      let uploadedPath: string | undefined
+      const formData = new FormData()
+      formData.set('file', file)
+      formData.set('kind', 'travel')
+      try {
+        const response = await fetch('/api/guest/photos', { method: 'POST', body: formData })
+        if (!response.ok) throw new Error('Could not upload postcard')
+        const result = await response.json() as { photoPath: string }
+        uploadedPath = result.photoPath
+        await onSave(result.photoPath, caption.trim())
+        setFile(null)
+        setCaption('')
+        if (inputRef.current) inputRef.current.value = ''
+        setMessage('Postal del viaje guardada para ustedes dos.')
+      } catch {
+        if (uploadedPath) {
+          await fetch('/api/guest/photos', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ photoPath: uploadedPath }),
+          }).catch(() => undefined)
+        }
+        setMessage('No pudimos guardar la postal. Revisa tu conexión e inténtalo otra vez.')
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+
     const photoPath = `${spaceId}/${userId}/travel-${crypto.randomUUID()}.${extension}`
     const supabase = createClient()
     let uploaded = false

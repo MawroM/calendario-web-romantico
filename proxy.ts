@@ -1,7 +1,11 @@
 import { updateSession } from '@/lib/supabase/proxy'
-import type { NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl
+  if (pathname === '/invite' || pathname === '/guest' || pathname.startsWith('/api/guest/')) {
+    return NextResponse.next()
+  }
   return updateSession(request)
 }
 

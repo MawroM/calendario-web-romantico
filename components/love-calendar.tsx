@@ -20,8 +20,6 @@ export function LoveCalendar({ adminOnly = false }: { adminOnly?: boolean }) {
   const supabase = createClient()
   const [demo, setDemo] = useState(false)
   const [inviteCode, setInviteCode] = useState<string | null>(null)
-  const [guestAuthError, setGuestAuthError] = useState(false)
-  const attemptedGuestAuth = useRef(false)
   const { data: user, error, isLoading } = useSWR<User | null>('auth-user', async () => {
     const { data, error: userError } = await supabase.auth.getUser()
     if (userError && userError.name !== 'AuthSessionMissingError') throw userError
@@ -31,15 +29,6 @@ export function LoveCalendar({ adminOnly = false }: { adminOnly?: boolean }) {
   useEffect(() => {
     setInviteCode(new URLSearchParams(window.location.search).get('invite')?.trim() || null)
   }, [])
-
-  useEffect(() => {
-    if (adminOnly || isLoading || user || !inviteCode || attemptedGuestAuth.current) return
-    attemptedGuestAuth.current = true
-    void (async () => {
-      const result = await supabase.auth.signInAnonymously()
-      if (result.error) setGuestAuthError(true)
-    })()
-  }, [adminOnly, inviteCode, isLoading, supabase, user])
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
@@ -52,10 +41,23 @@ export function LoveCalendar({ adminOnly = false }: { adminOnly?: boolean }) {
   if (error) return <MessageScreen title="No pudimos abrir el espacio" message="Comprueba tu conexión y vuelve a intentarlo." onRetry={() => void mutate('auth-user')} />
   if (demo) return <CalendarWorkspace demo userId="demo-user" displayName="Melissa" space={{ id: 'demo-space', name: 'Nuestro pequeño universo', created_by: '' }} onExitDemo={() => setDemo(false)} />
   if (!user && adminOnly) return <LoveAuth />
-  if (!user && inviteCode && guestAuthError) return <GuestInviteScreen error onRetry={() => window.location.reload()} />
-  if (!user && inviteCode) return <LoadingScreen />
+  if (!user && inviteCode) return <GuestInviteScreen error />
   if (!user) return <GuestInviteScreen />
   return <AuthenticatedCalendar user={user} adminOnly={adminOnly} inviteCode={inviteCode} />
+}
+
+type GuestSession = { userId: string; displayName: string; space: LoveSpace }
+
+export function GuestLoveCalendar() {
+  const { data, error, isLoading } = useSWR<GuestSession>('/api/guest/session', async (url: string) => {
+    const response = await fetch(url, { cache: 'no-store' })
+    if (!response.ok) throw new Error('Private invite is invalid or revoked')
+    return response.json() as Promise<GuestSession>
+  }, { revalidateOnFocus: true, dedupingInterval: 15_000, shouldRetryOnError: false })
+
+  if (isLoading) return <LoadingScreen />
+  if (error || !data) return <GuestInviteScreen error />
+  return <CalendarWorkspace guestMode userId={data.userId} displayName={data.displayName} space={data.space} />
 }
 
 function AuthenticatedCalendar({ user, adminOnly, inviteCode }: { user: User; adminOnly: boolean; inviteCode: string | null }) {
@@ -88,8 +90,8 @@ function AuthenticatedCalendar({ user, adminOnly, inviteCode }: { user: User; ad
   return <CalendarWorkspace adminOnly={adminOnly} userId={user.id} displayName={displayName} space={space} />
 }
 
-function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space, onExitDemo }: { demo?: boolean; adminOnly?: boolean; userId: string; displayName: string; space: LoveSpace; onExitDemo?: () => void }) {
-  const supabase = createClient()
+function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId, displayName, space, onExitDemo }: { demo?: boolean; guestMode?: boolean; adminOnly?: boolean; userId: string; displayName: string; space: LoveSpace; onExitDemo?: () => void }) {
+  const supabase = demo || guestMode ? null : createClient()
   const [view, setView] = useState<View>(adminOnly ? 'admin' : 'calendar')
   const [selectedDay, setSelectedDay] = useState<LoveDay | null>(null)
   const [openingDay, setOpeningDay] = useState<number | null>(null)
@@ -120,6 +122,12 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
   }
 
   const { data: sharedData, error: sharedError, isLoading: sharedLoading, mutate: refreshShared } = useSWR<SharedData>(demo ? null : ['love-progress', space.id], async () => {
+    if (guestMode) {
+      const response = await fetch('/api/guest/data', { cache: 'no-store' })
+      if (!response.ok) throw new Error('Could not load private memories')
+      return response.json() as Promise<SharedData>
+    }
+    if (!supabase) throw new Error('Supabase client unavailable')
     const [progressResult, rewardResult, travelPostcardsResult] = await Promise.all([
       supabase.from('love_day_progress').select('space_id,user_id,day_index,completed_at,answer,photo_path,owner_seen_at').eq('space_id', space.id).order('day_index'),
       supabase.from('love_reward_ledger').select('user_id,snowflakes').eq('space_id', space.id),
@@ -153,7 +161,7 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
   const markingSeen = useRef(false)
 
   useEffect(() => {
-    if (!adminOnly || demo || !sharedData || !hasUnseenContributions || markingSeen.current) return
+    if (!adminOnly || demo || !supabase || !sharedData || !hasUnseenContributions || markingSeen.current) return
     markingSeen.current = true
     void (async () => {
       try {
@@ -170,6 +178,17 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
       setDemoTravelPostcards((current) => [{ id: crypto.randomUUID(), space_id: space.id, user_id: userId, photo_path: photoPath, photo_url: demoPhotoUrl, caption: caption || null, created_at: new Date().toISOString() }, ...current])
       return
     }
+    if (guestMode) {
+      const response = await fetch('/api/guest/postcards', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ photoPath, caption }),
+      })
+      if (!response.ok) throw new Error('Could not save postcard')
+      await refreshShared()
+      return
+    }
+    if (!supabase) throw new Error('Supabase client unavailable')
     const { error } = await supabase.from('love_travel_postcards').insert({ space_id: space.id, user_id: userId, photo_path: photoPath, caption: caption || null })
     if (error) throw error
     await refreshShared()
@@ -184,6 +203,17 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
       })
       return
     }
+    if (guestMode) {
+      const response = await fetch('/api/guest/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ day, answer, photoPath }),
+      })
+      if (!response.ok) throw new Error('Could not save progress')
+      await refreshShared()
+      return
+    }
+    if (!supabase) throw new Error('Supabase client unavailable')
     const existing = myProgress.find((item) => item.day_index === day)
     const { error } = await supabase.from('love_day_progress').upsert({
       space_id: space.id,
@@ -206,6 +236,17 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
       })
       return
     }
+    if (guestMode) {
+      const response = await fetch('/api/guest/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ day }),
+      })
+      if (!response.ok) throw new Error('Could not complete day')
+      await refreshShared()
+      return
+    }
+    if (!supabase) throw new Error('Supabase client unavailable')
     const { error } = await supabase.rpc('complete_love_day', { p_space_id: space.id, p_day_index: day })
     if (error) throw error
     await refreshShared()
@@ -217,9 +258,11 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
     setInviteError(false)
     setCopied(false)
     try {
-      const { data: code, error: inviteCreationError } = await supabase.rpc('create_love_invite', { p_space_id: space.id })
-      if (inviteCreationError || typeof code !== 'string') throw inviteCreationError ?? new Error('Invalid invitation')
-      await navigator.clipboard.writeText(`${window.location.origin}/?invite=${encodeURIComponent(code)}`)
+      const response = await fetch('/api/admin/invite', { method: 'POST' })
+      if (!response.ok) throw new Error('Could not create invite')
+      const { url } = await response.json() as { url?: string }
+      if (!url) throw new Error('Invalid invitation')
+      await navigator.clipboard.writeText(url)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2200)
     } catch {
@@ -230,7 +273,7 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
   }
 
   async function signOut() {
-    await supabase.auth.signOut()
+    await supabase?.auth.signOut()
     await mutate('auth-user', null, false)
   }
 
@@ -260,7 +303,7 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
       {testMode && <div className="test-banner"><Sparkles size={15} aria-hidden="true" /><span>{demo ? 'Vista de prueba: los cambios no se guardan y las sorpresas están abiertas.' : 'Modo de prueba activado: todos los regalos están abiertos.'}</span></div>}
       {!demo && sharedError && <div className="inline-warning" role="alert">No pudimos actualizar los recuerdos. Tu contenido sigue guardado; vuelve a intentarlo.</div>}
       {inviteError && <div className="inline-warning" role="alert">No pudimos crear el enlace privado. Vuelve a intentarlo.</div>}
-      {adminOnly && <p className="shared-visibility-note" role="note">El enlace es de un solo uso y caduca en 7 días. Al crear otro, el anterior dejará de funcionar; compártelo solo con tu novia.</p>}
+      {adminOnly && <p className="shared-visibility-note" role="note">El enlace no caduca: cualquiera que lo tenga puede entrar y añadir recuerdos y fotos sin cuenta. Crear otro enlace revoca el anterior; compártelo solo con ella.</p>}
 
       <section className="hero-panel" id="inicio">
         <div className="hero-copy">
@@ -305,7 +348,7 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
           </section>
         </>
       ) : (
-        <PostcardsView demo={Boolean(demo)} spaceId={space.id} userId={userId} travelPostcards={travelPostcards} activityPostcards={activityPostcards} onSave={saveTravelPostcard} onBackToCalendar={() => setView('calendar')} />
+        <PostcardsView demo={Boolean(demo)} guestMode={guestMode} spaceId={space.id} userId={userId} travelPostcards={travelPostcards} activityPostcards={activityPostcards} onSave={saveTravelPostcard} onBackToCalendar={() => setView('calendar')} />
       )}
 
         </>
@@ -313,17 +356,17 @@ function CalendarWorkspace({ demo, adminOnly = false, userId, displayName, space
 
       <footer className="calendar-footer"><span><Heart size={13} fill="currentColor" aria-hidden="true" /> Hecho para ti, desde lejos.</span><span>Diciembre 2026 · Enero 2027</span></footer>
 
-      {selectedDay && <DayExperience key={selectedDay.day} day={selectedDay} spaceId={space.id} userId={userId} demo={demo} progress={progress.find((item) => item.day_index === selectedDay.day && item.user_id === userId)} onClose={closeGift} onSave={saveProgress} onComplete={completeDay} />}
+      {selectedDay && <DayExperience key={selectedDay.day} day={selectedDay} spaceId={space.id} userId={userId} demo={demo} guestMode={guestMode} progress={progress.find((item) => item.day_index === selectedDay.day && item.user_id === userId)} onClose={closeGift} onSave={saveProgress} onComplete={completeDay} />}
     </main>
   )
 }
 
-function PostcardsView({ demo, spaceId, userId, travelPostcards, activityPostcards, onSave, onBackToCalendar }: { demo: boolean; spaceId: string; userId: string; travelPostcards: LoveTravelPostcard[]; activityPostcards: LoveProgress[]; onSave: (photoPath: string, caption: string, demoPhotoUrl?: string) => Promise<void>; onBackToCalendar: () => void }) {
+function PostcardsView({ demo, guestMode, spaceId, userId, travelPostcards, activityPostcards, onSave, onBackToCalendar }: { demo: boolean; guestMode: boolean; spaceId: string; userId: string; travelPostcards: LoveTravelPostcard[]; activityPostcards: LoveProgress[]; onSave: (photoPath: string, caption: string, demoPhotoUrl?: string) => Promise<void>; onBackToCalendar: () => void }) {
   const total = travelPostcards.length + activityPostcards.length
   return (
     <section className="postcards-section">
       <div className="postcards-heading"><div><p className="eyebrow">POSTALES DESDE ESPAÑA</p><h2>Un álbum de <em>pequeños momentos</em></h2><p>Fotos del viaje y recuerdos guardados en las actividades.</p></div><span className="album-counter"><Camera size={16} aria-hidden="true" /> {total} {total === 1 ? 'postal' : 'postales'}</span></div>
-      <TravelPostcardUploader demo={demo} spaceId={spaceId} userId={userId} onSave={onSave} />
+      <TravelPostcardUploader demo={demo} guestMode={guestMode} spaceId={spaceId} userId={userId} onSave={onSave} />
       {travelPostcards.length > 0 && <div className="postcards-group"><h3>Postales del viaje <span>{travelPostcards.length}</span></h3><div className="postcard-grid">{travelPostcards.filter((item) => item.photo_url).map((item) => <article className="postcard" key={item.id}><div className="postcard-image"><img src={item.photo_url ?? ''} alt="Foto guardada como postal del viaje" loading="lazy" /><span>DEL VIAJE · {new Date(item.created_at).toLocaleDateString('es-ES')}</span></div><div className="postcard-copy"><strong>Un recuerdo de España</strong>{item.caption && <p>{item.caption}</p>}{item.user_id === userId && item.owner_seen_at && <span className="owner-seen-inline" role="status">Ya lo vi</span>}</div></article>)}</div></div>}
       {activityPostcards.length > 0 && <div className="postcards-group"><h3>Fotos de las actividades <span>{activityPostcards.length}</span></h3><div className="postcard-grid">{activityPostcards.map((item) => { const day = loveDays.find((entry) => entry.day === item.day_index); return <article className="postcard" key={`${item.user_id}-${item.day_index}`}><div className="postcard-image"><img src={item.photo_url ?? ''} alt={`Postal del día ${item.day_index}${day ? `: ${day.title}` : ''}`} loading="lazy" /><span>{String(item.day_index).padStart(2, '0')} · {day?.date}</span></div><div className="postcard-copy"><strong>{day?.title ?? 'Un recuerdo vuestro'}</strong>{item.answer && <p>{item.answer}</p>}{item.user_id === userId && item.owner_seen_at && <span className="owner-seen-inline" role="status">Ya lo vi</span>}</div></article> })}</div></div>}
       {total === 0 && <div className="empty-album"><div className="empty-album-icon"><Camera size={24} aria-hidden="true" /></div><h3>El álbum empieza con una foto</h3><p>Sube una postal del viaje o guarda una foto en cualquiera de las actividades; ambas aparecerán aquí para volver a ellas.</p><button type="button" className="secondary-button" onClick={onBackToCalendar}>Volver al calendario <ArrowRight size={15} aria-hidden="true" /></button></div>}
@@ -359,8 +402,8 @@ function GuestInviteScreen({ error = false, onRetry }: { error?: boolean; onRetr
       <section className="setup-card">
         <div className="setup-icon"><Heart fill="currentColor" aria-hidden="true" /></div>
         <p className="eyebrow">UN LUGAR SOLO DE USTEDES</p>
-        <h1>{error ? <>Un pequeño<br /><em>ajuste pendiente</em></> : <>Tu rincón<br /><em>te está esperando</em></>}</h1>
-        <p className="setup-copy">{error ? 'Para abrir el enlace sin contraseña, activa los inicios de sesión anónimos en la configuración de Auth de Supabase. Después, vuelve a abrir la invitación.' : 'Abre el enlace privado que te compartieron. Entrarás directamente, sin crear una cuenta ni recordar una contraseña.'}</p>
+        <h1>{error ? <>Enlace<br /><em>no disponible</em></> : <>Tu rincón<br /><em>te está esperando</em></>}</h1>
+        <p className="setup-copy">{error ? 'Este enlace no es válido o fue reemplazado. Pídele a tu pareja que genere uno nuevo.' : 'Abre el enlace privado que te compartieron. Entrarás directamente, sin iniciar sesión ni crear una cuenta.'}</p>
         {error && onRetry && <button className="primary-button auth-submit" type="button" onClick={onRetry}>Volver a intentar <ArrowRight size={16} aria-hidden="true" /></button>}
         <p className="auth-private"><LockKeyhole size={13} aria-hidden="true" /> Tus respuestas y fotos se comparten solo en vuestro espacio.</p>
       </section>
