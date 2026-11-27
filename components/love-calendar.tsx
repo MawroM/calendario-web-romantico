@@ -7,12 +7,13 @@ import { ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, Copy, Gift, Hear
 import { LoveAuth } from '@/components/love-auth'
 import { LoveSpaceSetup } from '@/components/love-space-setup'
 import { DayExperience } from '@/components/day-experience'
+import { TravelPostcardUploader } from '@/components/travel-postcard-uploader'
 import { createClient } from '@/lib/supabase/client'
 import { formatCountdown, getUnlockDate, loveDays, type LoveDay } from '@/lib/love/calendar'
-import type { LoveProgress, LoveSpace } from '@/lib/love/types'
+import type { LoveProgress, LoveSpace, LoveTravelPostcard } from '@/lib/love/types'
 
 type View = 'calendar' | 'postcards'
-type SharedData = { progress: LoveProgress[]; rewards: { user_id: string; snowflakes: number }[]; inviteCode: string | null }
+type SharedData = { progress: LoveProgress[]; rewards: { user_id: string; snowflakes: number }[]; travelPostcards: LoveTravelPostcard[]; inviteCode: string | null }
 
 export function LoveCalendar() {
   const supabase = createClient()
@@ -71,6 +72,7 @@ function CalendarWorkspace({ demo, userId, displayName, space, onExitDemo }: { d
   const [now, setNow] = useState<number | null>(null)
   const [copied, setCopied] = useState(false)
   const [demoProgress, setDemoProgress] = useState<LoveProgress[]>([])
+  const [demoTravelPostcards, setDemoTravelPostcards] = useState<LoveTravelPostcard[]>([])
 
   useEffect(() => {
     setNow(Date.now())
@@ -90,30 +92,48 @@ function CalendarWorkspace({ demo, userId, displayName, space, onExitDemo }: { d
   }
 
   const { data: sharedData, error: sharedError, isLoading: sharedLoading, mutate: refreshShared } = useSWR<SharedData>(demo ? null : ['love-progress', space.id], async () => {
-    const [progressResult, rewardResult] = await Promise.all([
+    const [progressResult, rewardResult, travelPostcardsResult] = await Promise.all([
       supabase.from('love_day_progress').select('space_id,user_id,day_index,completed_at,answer,photo_path').eq('space_id', space.id).order('day_index'),
       supabase.from('love_reward_ledger').select('user_id,snowflakes').eq('space_id', space.id),
+      supabase.from('love_travel_postcards').select('id,space_id,user_id,photo_path,caption,created_at').eq('space_id', space.id).order('created_at', { ascending: false }),
     ])
     if (progressResult.error) throw progressResult.error
     if (rewardResult.error) throw rewardResult.error
+    if (travelPostcardsResult.error) throw travelPostcardsResult.error
     const progress = await Promise.all(((progressResult.data ?? []) as LoveProgress[]).map(async (item: LoveProgress) => {
       if (!item.photo_path) return item as LoveProgress
       const { data } = await supabase.storage.from('couple-moments').createSignedUrl(item.photo_path, 60 * 60)
       return { ...item, photo_url: data?.signedUrl } as LoveProgress
+    }))
+    const travelPostcards = await Promise.all(((travelPostcardsResult.data ?? []) as LoveTravelPostcard[]).map(async (item) => {
+      const { data } = await supabase.storage.from('couple-moments').createSignedUrl(item.photo_path, 60 * 60)
+      return { ...item, photo_url: data?.signedUrl ?? '' }
     }))
     let inviteCode: string | null = null
     if (space.created_by === userId) {
       const { data } = await supabase.rpc('get_love_invite_code', { p_space_id: space.id })
       inviteCode = typeof data === 'string' ? data : null
     }
-    return { progress, rewards: rewardResult.data ?? [], inviteCode }
+    return { progress, rewards: rewardResult.data ?? [], travelPostcards, inviteCode }
   }, { revalidateOnFocus: true, dedupingInterval: 15_000 })
 
   const progress = demo ? demoProgress : sharedData?.progress ?? []
   const myProgress = useMemo(() => progress.filter((item) => item.user_id === userId), [progress, userId])
   const completedCount = myProgress.filter((item) => Boolean(item.completed_at)).length
   const mySnowflakes = demo ? completedCount : (sharedData?.rewards ?? []).filter((reward) => reward.user_id === userId).reduce((total, reward) => total + reward.snowflakes, 0)
-  const postcards = progress.filter((item) => Boolean(item.photo_path) && Boolean(item.photo_url))
+  const activityPostcards = progress.filter((item) => Boolean(item.photo_path) && Boolean(item.photo_url))
+  const travelPostcards = demo ? demoTravelPostcards : sharedData?.travelPostcards ?? []
+  const postcardCount = activityPostcards.length + travelPostcards.length
+
+  async function saveTravelPostcard(photoPath: string, caption: string, demoPhotoUrl?: string) {
+    if (demo) {
+      setDemoTravelPostcards((current) => [{ id: crypto.randomUUID(), space_id: space.id, user_id: userId, photo_path: photoPath, photo_url: demoPhotoUrl, caption: caption || null, created_at: new Date().toISOString() }, ...current])
+      return
+    }
+    const { error } = await supabase.from('love_travel_postcards').insert({ space_id: space.id, user_id: userId, photo_path: photoPath, caption: caption || null })
+    if (error) throw error
+    await refreshShared()
+  }
 
   async function saveProgress(day: number, answer: string, photoPath?: string, photoUrl?: string) {
     if (demo) {
@@ -177,7 +197,7 @@ function CalendarWorkspace({ demo, userId, displayName, space, onExitDemo }: { d
         <a className="brand" href="#inicio" aria-label="Inicio, nuestro pequeño universo"><span className="brand-mark"><Heart size={15} fill="currentColor" aria-hidden="true" /></span><span>Nuestro pequeño universo</span></a>
         <nav className="topnav" aria-label="Secciones">
           <button type="button" className={view === 'calendar' ? 'topnav-active' : ''} onClick={() => setView('calendar')}><CalendarDays size={15} aria-hidden="true" /> Calendario</button>
-          <button type="button" className={view === 'postcards' ? 'topnav-active' : ''} onClick={() => setView('postcards')}><Camera size={15} aria-hidden="true" /> Postales <span className="nav-count">{postcards.length}</span></button>
+          <button type="button" className={view === 'postcards' ? 'topnav-active' : ''} onClick={() => setView('postcards')}><Camera size={15} aria-hidden="true" /> Postales <span className="nav-count">{postcardCount}</span></button>
         </nav>
         <div className="topbar-end">
           {!demo && sharedData?.inviteCode && <button className="invite-button" type="button" onClick={() => void copyInvite()}><Copy size={14} aria-hidden="true" /> {copied ? 'Código copiado' : 'Invitar a mi pareja'}</button>}
@@ -230,16 +250,26 @@ function CalendarWorkspace({ demo, userId, displayName, space, onExitDemo }: { d
           </section>
         </>
       ) : (
-        <section className="postcards-section">
-          <div className="postcards-heading"><div><p className="eyebrow">POSTALES DESDE ESPAÑA</p><h2>Un álbum de <em>pequeños momentos</em></h2><p>Fotos y notas que fueron encontrando su lugar en el viaje.</p></div><span className="album-counter"><Camera size={16} aria-hidden="true" /> {postcards.length} {postcards.length === 1 ? 'postal' : 'postales'}</span></div>
-          {postcards.length ? <div className="postcard-grid">{postcards.map((item) => { const day = loveDays.find((entry) => entry.day === item.day_index); return <article className="postcard" key={`${item.user_id}-${item.day_index}`}><div className="postcard-image"><img src={item.photo_url} alt={`Postal del día ${item.day_index}${day ? `: ${day.title}` : ''}`} loading="lazy" /><span>{String(item.day_index).padStart(2, '0')} · {day?.date}</span></div><div className="postcard-copy"><strong>{day?.title ?? 'Un recuerdo vuestro'}</strong>{item.answer && <p>{item.answer}</p>}</div></article> })}</div> : <div className="empty-album"><div className="empty-album-icon"><Camera size={24} aria-hidden="true" /></div><h3>El álbum empieza con una foto</h3><p>Cuando guardes una postal en cualquiera de las misiones, aparecerá aquí para que puedan volver a ella.</p><button type="button" className="secondary-button" onClick={() => setView('calendar')}>Volver al calendario <ArrowRight size={15} aria-hidden="true" /></button></div>}
-        </section>
+        <PostcardsView demo={Boolean(demo)} spaceId={space.id} userId={userId} travelPostcards={travelPostcards} activityPostcards={activityPostcards} onSave={saveTravelPostcard} onBackToCalendar={() => setView('calendar')} />
       )}
 
       <footer className="calendar-footer"><span><Heart size={13} fill="currentColor" aria-hidden="true" /> Hecho para ti, desde lejos.</span><span>Diciembre 2026 · Enero 2027</span></footer>
 
       {selectedDay && <DayExperience key={selectedDay.day} day={selectedDay} spaceId={space.id} userId={userId} demo={demo} progress={progress.find((item) => item.day_index === selectedDay.day && item.user_id === userId)} onClose={closeGift} onSave={saveProgress} onComplete={completeDay} />}
     </main>
+  )
+}
+
+function PostcardsView({ demo, spaceId, userId, travelPostcards, activityPostcards, onSave, onBackToCalendar }: { demo: boolean; spaceId: string; userId: string; travelPostcards: LoveTravelPostcard[]; activityPostcards: LoveProgress[]; onSave: (photoPath: string, caption: string, demoPhotoUrl?: string) => Promise<void>; onBackToCalendar: () => void }) {
+  const total = travelPostcards.length + activityPostcards.length
+  return (
+    <section className="postcards-section">
+      <div className="postcards-heading"><div><p className="eyebrow">POSTALES DESDE ESPAÑA</p><h2>Un álbum de <em>pequeños momentos</em></h2><p>Fotos del viaje y recuerdos guardados en las actividades.</p></div><span className="album-counter"><Camera size={16} aria-hidden="true" /> {total} {total === 1 ? 'postal' : 'postales'}</span></div>
+      <TravelPostcardUploader demo={demo} spaceId={spaceId} userId={userId} onSave={onSave} />
+      {travelPostcards.length > 0 && <div className="postcards-group"><h3>Postales del viaje <span>{travelPostcards.length}</span></h3><div className="postcard-grid">{travelPostcards.filter((item) => item.photo_url).map((item) => <article className="postcard" key={item.id}><div className="postcard-image"><img src={item.photo_url ?? ''} alt="Foto guardada como postal del viaje" loading="lazy" /><span>DEL VIAJE · {new Date(item.created_at).toLocaleDateString('es-ES')}</span></div><div className="postcard-copy"><strong>Un recuerdo de España</strong>{item.caption && <p>{item.caption}</p>}</div></article>)}</div></div>}
+      {activityPostcards.length > 0 && <div className="postcards-group"><h3>Fotos de las actividades <span>{activityPostcards.length}</span></h3><div className="postcard-grid">{activityPostcards.map((item) => { const day = loveDays.find((entry) => entry.day === item.day_index); return <article className="postcard" key={`${item.user_id}-${item.day_index}`}><div className="postcard-image"><img src={item.photo_url ?? ''} alt={`Postal del día ${item.day_index}${day ? `: ${day.title}` : ''}`} loading="lazy" /><span>{String(item.day_index).padStart(2, '0')} · {day?.date}</span></div><div className="postcard-copy"><strong>{day?.title ?? 'Un recuerdo vuestro'}</strong>{item.answer && <p>{item.answer}</p>}</div></article> })}</div></div>}
+      {total === 0 && <div className="empty-album"><div className="empty-album-icon"><Camera size={24} aria-hidden="true" /></div><h3>El álbum empieza con una foto</h3><p>Sube una postal del viaje o guarda una foto en cualquiera de las actividades; ambas aparecerán aquí para volver a ellas.</p><button type="button" className="secondary-button" onClick={onBackToCalendar}>Volver al calendario <ArrowRight size={15} aria-hidden="true" /></button></div>}
+    </section>
   )
 }
 

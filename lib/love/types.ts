@@ -8,6 +8,16 @@ export type LoveProgress = {
   photo_url?: string
 }
 
+export type LoveTravelPostcard = {
+  id: string
+  space_id: string
+  user_id: string
+  photo_path: string
+  photo_url?: string
+  caption: string | null
+  created_at: string
+}
+
 export type LoveSpace = {
   id: string
   name: string
