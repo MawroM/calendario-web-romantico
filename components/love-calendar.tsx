@@ -278,7 +278,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, userId,
   }
 
   const testMode = demo
-  const welcome = displayName ? `Hola ${displayName}` : 'Hola, amor'
+  const welcome = space.created_by === userId || guestMode ? 'Hola Melissa' : displayName ? `Hola ${displayName}` : 'Hola, amor'
 
   return (
     <main className="calendar-app">

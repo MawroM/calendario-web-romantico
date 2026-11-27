@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     .eq('id', space.id)
   if (updateError) return NextResponse.json({ error: 'Could not create invite' }, { status: 500 })
 
-  const inviteUrl = new URL('/invite', request.url)
+  const inviteUrl = new URL('/invite', 'https://calendario-web-melissa.vercel.app')
   inviteUrl.searchParams.set('token', token)
   return NextResponse.json({ url: inviteUrl.toString() }, { headers: { 'Cache-Control': 'no-store' } })
 }
