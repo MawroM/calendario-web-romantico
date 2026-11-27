@@ -67,6 +67,7 @@ function CalendarWorkspace({ demo, userId, displayName, space, onExitDemo }: { d
   const supabase = createClient()
   const [view, setView] = useState<View>('calendar')
   const [selectedDay, setSelectedDay] = useState<LoveDay | null>(null)
+  const [openingDay, setOpeningDay] = useState<number | null>(null)
   const [now, setNow] = useState<number | null>(null)
   const [copied, setCopied] = useState(false)
   const [demoProgress, setDemoProgress] = useState<LoveProgress[]>([])
@@ -76,6 +77,17 @@ function CalendarWorkspace({ demo, userId, displayName, space, onExitDemo }: { d
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
+
+  function openGift(day: LoveDay) {
+    if (openingDay !== null) return
+    setOpeningDay(day.day)
+    window.setTimeout(() => setSelectedDay(day), 680)
+  }
+
+  function closeGift() {
+    setSelectedDay(null)
+    setOpeningDay(null)
+  }
 
   const { data: sharedData, error: sharedError, isLoading: sharedLoading, mutate: refreshShared } = useSWR<SharedData>(demo ? null : ['love-progress', space.id], async () => {
     const [progressResult, rewardResult] = await Promise.all([
@@ -213,7 +225,7 @@ function CalendarWorkspace({ demo, userId, displayName, space, onExitDemo }: { d
               const unlocked = testMode || (now !== null && now >= unlockDate.getTime())
               const ownRecord = myProgress.find((item) => item.day_index === day.day)
               const completed = Boolean(ownRecord?.completed_at)
-              return <GiftTile key={day.day} day={day} locked={!unlocked} completed={completed} countdown={now === null ? null : formatCountdown(unlockDate.getTime() - now)} onOpen={() => setSelectedDay(day)} />
+              return <GiftTile key={day.day} day={day} locked={!unlocked} completed={completed} opening={openingDay === day.day} countdown={now === null ? null : formatCountdown(unlockDate.getTime() - now)} onOpen={() => openGift(day)} />
             })}
           </section>
         </>
@@ -226,17 +238,17 @@ function CalendarWorkspace({ demo, userId, displayName, space, onExitDemo }: { d
 
       <footer className="calendar-footer"><span><Heart size={13} fill="currentColor" aria-hidden="true" /> Hecho para ti, desde lejos.</span><span>Diciembre 2026 · Enero 2027</span></footer>
 
-      {selectedDay && <DayExperience key={selectedDay.day} day={selectedDay} spaceId={space.id} userId={userId} demo={demo} progress={progress.find((item) => item.day_index === selectedDay.day && item.user_id === userId)} onClose={() => setSelectedDay(null)} onSave={saveProgress} onComplete={completeDay} />}
+      {selectedDay && <DayExperience key={selectedDay.day} day={selectedDay} spaceId={space.id} userId={userId} demo={demo} progress={progress.find((item) => item.day_index === selectedDay.day && item.user_id === userId)} onClose={closeGift} onSave={saveProgress} onComplete={completeDay} />}
     </main>
   )
 }
 
-function GiftTile({ day, locked, completed, countdown, onOpen }: { day: LoveDay; locked: boolean; completed: boolean; countdown: string | null; onOpen: () => void }) {
-  const dayClass = `gift-tile ${day.kind === 'birthday' ? 'gift-tile-gold' : ''} ${locked ? 'gift-tile-locked' : ''} ${completed ? 'gift-tile-completed' : ''}`
+function GiftTile({ day, locked, completed, opening, countdown, onOpen }: { day: LoveDay; locked: boolean; completed: boolean; opening: boolean; countdown: string | null; onOpen: () => void }) {
+  const dayClass = `gift-tile ${day.kind === 'birthday' ? 'gift-tile-gold' : ''} ${locked ? 'gift-tile-locked' : ''} ${completed ? 'gift-tile-completed' : ''} ${opening ? 'gift-tile-opening' : ''}`
   return (
-    <button type="button" className={dayClass} onClick={onOpen} aria-label={locked ? `Día ${day.day}, ${day.title}. Se abre en ${countdown ?? 'un momento'}.` : `Día ${day.day}, ${day.title}${completed ? ', completado' : ''}. Abrir regalo.`}>
+    <button type="button" className={dayClass} onClick={onOpen} aria-busy={opening} aria-label={locked ? `Día ${day.day}, ${day.title}. Se abre en ${countdown ?? 'un momento'}.` : `Día ${day.day}, ${day.title}${completed ? ', completado' : ''}. Abrir regalo.`}>
       <span className="gift-tile-top"><span className="gift-day-number">{String(day.day).padStart(2, '0')}</span><span className="gift-status" aria-hidden="true">{locked ? <LockKeyhole size={13} /> : completed ? <Check size={14} /> : <Sparkles size={14} />}</span></span>
-      <span className="gift-box" aria-hidden="true"><span className="gift-box-lid"></span><span className="gift-box-body"></span><span className="gift-ribbon-v"></span><span className="gift-bow"><i></i><i></i><b></b></span></span>
+      <span className="gift-box" aria-hidden="true"><img className="gift-wrap-image" src="/gift-ribbon-reference.png" alt="" /></span>
       <span className="gift-tile-bottom"><span className="gift-date">{day.date}</span><strong>{day.title}</strong><span className="gift-kind">{locked ? countdown ?? 'Calculando…' : completed ? 'Guardado en tus recuerdos' : day.label}</span></span>
       {day.kind === 'birthday' && <span className="birthday-corner" aria-hidden="true">✦</span>}
     </button>
