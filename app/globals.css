@@ -255,6 +255,15 @@
 .gift-tile-gold { --gift-color: #a77b32; --gift-color-light: #e1c172; --gift-color-shadow: #74511e; border-color: #d9c699; background: #faf5e8; }
 .gift-tile-locked { --gift-color: #6d7d72; --gift-color-light: #aab6a8; --gift-color-shadow: #45564a; background: #f6f4ee; }
 .gift-tile-completed { border-color: #c8d4c6; background: #f5f8f2; }
+.gift-tile.gift-tile-christmas { --gift-color: #a52e3a; --gift-color-light: #e5b45f; --gift-color-shadow: #69202b; border-color: #b9cbb7; background: #f1f5ec; }
+.gift-tile-christmas .gift-box { border-color: rgba(38,91,57,.3); background-color: #dce9d9; background-image: radial-gradient(circle at 17% 21%, rgba(255,255,255,.8) 0 2px, transparent 2.6px), radial-gradient(circle at 81% 67%, rgba(255,255,255,.8) 0 2px, transparent 2.6px), linear-gradient(145deg, rgba(255,255,255,.42), transparent 48%, rgba(35,70,43,.08)), repeating-linear-gradient(135deg, rgba(255,255,255,.12) 0 2px, transparent 2px 9px); }
+.gift-tile-christmas .gift-tile-top { color: #28543a; }
+.gift-tile.gift-tile-midnight { --gift-color: #506a9e; --gift-color-light: #c9d8f2; --gift-color-shadow: #293a62; border-color: #bac6dc; background: #f0f3f9; }
+.gift-tile-midnight .gift-box { border-color: rgba(57,76,116,.28); background-color: #dce4f2; }
+.gift-tile-midnight .gift-tile-top { color: #3a4e76; }
+.gift-tile.gift-tile-newyear { --gift-color: #287b70; --gift-color-light: #a9ded0; --gift-color-shadow: #18554e; border-color: #b5d4c7; background: #eef7f1; }
+.gift-tile-newyear .gift-box { border-color: rgba(39,111,89,.25); background-color: #d8ece2; }
+.gift-tile-newyear .gift-tile-top { color: #28634f; }
 .gift-tile-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; color: #435b4b; }
 .gift-day-number { border-radius: 3px; background: rgba(255,252,246,.96); box-shadow: 0 1px 4px rgba(62,53,41,.08); padding: 5px 7px; font: 600 12px/1 Georgia, serif; letter-spacing: .08em; }
 .gift-status { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; color: var(--wine); background: #f1e9df; }

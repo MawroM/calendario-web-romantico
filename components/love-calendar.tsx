@@ -274,7 +274,13 @@ function PostcardsView({ demo, spaceId, userId, travelPostcards, activityPostcar
 }
 
 function GiftTile({ day, locked, completed, opening, countdown, onOpen }: { day: LoveDay; locked: boolean; completed: boolean; opening: boolean; countdown: string | null; onOpen: () => void }) {
-  const dayClass = `gift-tile ${day.kind === 'birthday' ? 'gift-tile-gold' : ''} ${locked ? 'gift-tile-locked' : ''} ${completed ? 'gift-tile-completed' : ''} ${opening ? 'gift-tile-opening' : ''}`
+  const seasonalClass = ({
+    24: 'gift-tile-christmas',
+    25: 'gift-tile-gold',
+    31: 'gift-tile-midnight',
+    32: 'gift-tile-newyear',
+  } as Record<number, string>)[day.day] ?? ''
+  const dayClass = `gift-tile ${day.kind === 'birthday' ? 'gift-tile-gold' : ''} ${seasonalClass} ${locked ? 'gift-tile-locked' : ''} ${completed ? 'gift-tile-completed' : ''} ${opening ? 'gift-tile-opening' : ''}`
   return (
     <button type="button" className={dayClass} onClick={onOpen} aria-busy={opening} aria-label={locked ? `Día ${day.day}, ${day.title}. Se abre en ${countdown ?? 'un momento'}.` : `Día ${day.day}, ${day.title}${completed ? ', completado' : ''}. Abrir regalo.`}>
       <span className="gift-tile-top"><span className="gift-day-number">{String(day.day).padStart(2, '0')}</span><span className="gift-status" aria-hidden="true">{locked ? <LockKeyhole size={13} /> : completed ? <Check size={14} /> : <Sparkles size={14} />}</span></span>
