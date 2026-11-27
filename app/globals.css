@@ -456,13 +456,33 @@
   .letter-signer-name { color: var(--wine); font-size: 14px; font-weight: 600; }
   .letter-signer-role { margin-top: 2px; color: #7c655f; font-size: 11px; font-style: italic; }
 .print-hint { margin: 8px 0 0; color: #899087; font-size: 9px; }
-.birthday-reveal { width: 100%; min-height: 54px; margin: 0 0 17px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid #d7c38f; border-radius: 4px; background: linear-gradient(110deg, #f8f1df, #fffaf0); color: #806337; font-size: 12px; font-weight: 600; cursor: pointer; }
-.birthday-reveal:hover { background: #f4e8c8; }
-.birthday-note { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 15px; border: 1px solid #e2d2a6; background: #fbf3df; color: #655233; padding: 15px 18px; font: 13px/1.7 Georgia, serif; }
-.birthday-note svg { flex: 0 0 auto; margin-top: 2px; color: #a17a35; }
-.birthday-note p { margin: 0; }
+.gift-reveal-button { width: 100%; min-height: 54px; margin: 0 0 17px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--dialog-border, #d7c38f); border-radius: 4px; background: linear-gradient(110deg, var(--dialog-reveal-surface, #f8f1df), var(--dialog-surface, #fffaf0)); color: var(--dialog-accent, #806337); font-size: 12px; font-weight: 600; cursor: pointer; }
+.gift-reveal-button:hover { background: color-mix(in srgb, var(--dialog-accent, #a77b32) 15%, white); }
+.gift-reveal-note { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 15px; border: 1px solid var(--dialog-border, #e2d2a6); background: var(--dialog-reveal-surface, #fbf3df); color: var(--dialog-copy, #655233); padding: 15px 18px; font: 13px/1.7 Georgia, serif; }
+.gift-reveal-note svg { flex: 0 0 auto; margin-top: 2px; color: var(--dialog-accent, #a17a35); }
+.gift-reveal-note p { margin: 0; }
 .day-dialog-birthday { border-color: #d6bd7e; }
 .day-dialog-birthday .print-birthday { border-color: #decf9f; }
+.day-dialog-theme-christmas { --dialog-border: #b7cbb5; --dialog-ribbon: #28543a; --dialog-ribbon-text: #f3e7c8; --dialog-ribbon-accent: #a52e3a; --dialog-ribbon-secondary: #e2b45d; --dialog-surface: #f1f5ec; --dialog-reveal-surface: #e8f1e6; --dialog-accent: #346b48; --dialog-copy: #3f6049; --dialog-action: #28543a; }
+.day-dialog-theme-gold { --dialog-border: #d9c699; --dialog-ribbon: #a77b32; --dialog-ribbon-text: #fffaf0; --dialog-ribbon-accent: #74511e; --dialog-ribbon-secondary: #e1c172; --dialog-surface: #faf5e8; --dialog-reveal-surface: #f0e2bd; --dialog-accent: #a77b32; --dialog-copy: #655233; --dialog-action: #8b682f; }
+.day-dialog-theme-midnight { --dialog-border: #bac6dc; --dialog-ribbon: #3a4e76; --dialog-ribbon-text: #e8eef9; --dialog-ribbon-accent: #506a9e; --dialog-ribbon-secondary: #c9d8f2; --dialog-surface: #f0f3f9; --dialog-reveal-surface: #e8edf7; --dialog-accent: #506a9e; --dialog-copy: #465a7d; --dialog-action: #465d8a; }
+.day-dialog-theme-newyear { --dialog-border: #b5d4c7; --dialog-ribbon: #28634f; --dialog-ribbon-text: #e7f4ec; --dialog-ribbon-accent: #287b70; --dialog-ribbon-secondary: #a9ded0; --dialog-surface: #eef7f1; --dialog-reveal-surface: #d8ece2; --dialog-accent: #287b70; --dialog-copy: #3c6553; --dialog-action: #28634f; }
+.day-dialog-themed { border-color: var(--dialog-border); }
+.day-dialog-themed .day-detail-ribbon { background: var(--dialog-ribbon); color: var(--dialog-ribbon-text); }
+.day-dialog-themed .day-detail-ribbon::before { background: var(--dialog-ribbon-accent); }
+.day-dialog-themed .day-detail-ribbon::after { background: var(--dialog-ribbon-secondary); opacity: 1; }
+.day-dialog-themed .day-detail-content { background: var(--dialog-surface); }
+.day-dialog-themed .day-detail-content > .eyebrow { color: var(--dialog-accent); }
+.day-dialog-themed .day-detail-intro { color: var(--dialog-copy); }
+.day-dialog-themed .dialog-close { border-color: rgba(255,255,255,.55); background: color-mix(in srgb, var(--dialog-ribbon) 72%, transparent); }
+.day-dialog-themed .primary-button { background: var(--dialog-action); }
+.day-dialog-themed .primary-button:hover:not(:disabled) { background: color-mix(in srgb, var(--dialog-action) 86%, black); }
+.day-dialog-themed .photo-placeholder { border-color: color-mix(in srgb, var(--dialog-accent) 35%, white); background: color-mix(in srgb, var(--dialog-surface) 65%, white); color: var(--dialog-accent); }
+.day-dialog-themed .upload-button { border-color: color-mix(in srgb, var(--dialog-accent) 34%, white); background: color-mix(in srgb, var(--dialog-surface) 65%, white); color: var(--dialog-action); }
+.day-dialog-themed .upload-button:hover { background: color-mix(in srgb, var(--dialog-accent) 14%, white); }
+.day-dialog-theme-midnight .letter-theme-gratitude { --letter-accent: #526a9b; border-top-color: #8498bd; background: radial-gradient(circle at 100% 0, #e2e9f5 0, transparent 36%), linear-gradient(135deg, #fffdf8, #eef2f9); }
+.day-dialog-theme-midnight .letter-signoff, .day-dialog-theme-midnight .letter-signer-name { color: #50638a; }
+.day-dialog-theme-newyear .letter-signoff, .day-dialog-theme-newyear .letter-signer-name { color: #28634f; }
 .activity-response { display: grid; gap: 9px; margin: 18px 0; }
 .activity-response label, .photo-prompt { margin: 0; color: #526458; font-size: 11px; line-height: 1.65; }
 .activity-response textarea { width: 100%; resize: vertical; min-height: 102px; border: 1px solid #ddd7ca; border-radius: 3px; background: #fffdf8; padding: 11px 12px; color: var(--ink); font: 12px/1.6 Arial, sans-serif; }
@@ -623,7 +643,7 @@
   .day-dialog { display: block !important; position: static !important; inset: auto !important; width: 100% !important; max-width: none !important; height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; overflow: visible !important; transform: none !important; border: 0 !important; box-shadow: none !important; background: white !important; }
   .day-dialog::backdrop { display: none !important; }
   .day-dialog, .day-dialog * { visibility: visible !important; }
-  .day-detail-ribbon, .dialog-close, .no-print, .day-detail-intro, .day-detail-content > .eyebrow, .birthday-reveal, .birthday-note { display: none !important; }
+  .day-detail-ribbon, .dialog-close, .no-print, .day-detail-intro, .day-detail-content > .eyebrow, .gift-reveal-button, .gift-reveal-note { display: none !important; }
   .day-detail-content { margin: 0 !important; padding: 0 !important; }
   .day-detail-content h2 { display: none !important; }
   .printable-letter { box-sizing: border-box !important; display: block !important; width: 100% !important; margin: 0 !important; border: 1px solid #dfd5c5 !important; padding: 9mm 11mm !important; color: #26382f !important; font-size: 10pt !important; line-height: 1.45 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; break-inside: avoid; page-break-inside: avoid; }

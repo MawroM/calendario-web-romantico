@@ -64,7 +64,7 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
   const [feedback, setFeedback] = useState<string | null>(null)
   const [questionIndex, setQuestionIndex] = useState(0)
   const [choices, setChoices] = useState<string[]>([])
-  const [birthdayRevealed, setBirthdayRevealed] = useState(false)
+  const [giftRevealed, setGiftRevealed] = useState(false)
   const [saved, setSaved] = useState(Boolean(progress?.answer))
 
   useEffect(() => {
@@ -169,12 +169,14 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
   const questionsDone = Boolean(day.questions?.length && choices.length === day.questions.length)
   const alreadyComplete = Boolean(progress?.completed_at)
   const photoRequired = day.kind === 'photo'
-  const canComplete = day.kind === 'game' ? questionsDone : photoRequired ? Boolean(photoPath) : day.kind === 'birthday' ? birthdayRevealed : true
+  const requiresGiftReveal = day.kind === 'birthday' || day.day === 25
+  const canComplete = day.kind === 'game' ? questionsDone : photoRequired ? Boolean(photoPath) && (!requiresGiftReveal || giftRevealed) : requiresGiftReveal ? giftRevealed : true
   const letterTheme = letterDesigns[day.day]?.theme ?? 'classic'
   const LetterMotif = letterMotifs[letterTheme] ?? Heart
+  const dialogTheme = ({ 3: 'gold', 24: 'christmas', 25: 'gold', 31: 'midnight', 32: 'newyear' } as Record<number, string>)[day.day]
 
   return (
-    <dialog ref={dialogRef} className={`day-dialog ${day.kind === 'birthday' ? 'day-dialog-birthday' : ''}`} aria-labelledby="day-dialog-title" onCancel={(event) => { event.preventDefault(); onClose() }} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <dialog ref={dialogRef} className={`day-dialog ${day.kind === 'birthday' ? 'day-dialog-birthday' : ''} ${dialogTheme ? `day-dialog-themed day-dialog-theme-${dialogTheme}` : ''}`} aria-labelledby="day-dialog-title" onCancel={(event) => { event.preventDefault(); onClose() }} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <div className="day-dialog-inner">
         <button type="button" className="dialog-close" aria-label="Cerrar regalo" onClick={onClose}><X size={18} /></button>
         <div className={`day-detail-ribbon ${day.kind === 'birthday' ? 'ribbon-gold' : ''}`} aria-hidden="true"><span>Regalo {String(day.day).padStart(2, '0')}</span></div>
@@ -183,14 +185,15 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
           <h2 id="day-dialog-title">{day.title}</h2>
           <p className="day-detail-intro">{day.intro}</p>
 
+          {requiresGiftReveal && !giftRevealed && (
+            <button type="button" className="gift-reveal-button" onClick={() => setGiftRevealed(true)}><Gift size={18} aria-hidden="true" /> {day.day === 25 ? 'Abrir tu regalo de Navidad' : 'Abrir tu sorpresa dorada'} <Sparkles size={16} aria-hidden="true" /></button>
+          )}
+          {requiresGiftReveal && giftRevealed && day.reveal && <div className="gift-reveal-note"><Sparkles size={19} aria-hidden="true" /><p>{day.reveal}</p></div>}
+
           {day.kind === 'album' && <LoveAlbum />}
 
           {isLetter && (
             <>
-              {day.kind === 'birthday' && !birthdayRevealed && (
-                <button type="button" className="birthday-reveal" onClick={() => setBirthdayRevealed(true)}><Gift size={18} aria-hidden="true" /> Abrir tu sorpresa dorada <Sparkles size={16} aria-hidden="true" /></button>
-              )}
-              {day.kind === 'birthday' && birthdayRevealed && day.reveal && <div className="birthday-note"><Sparkles size={19} aria-hidden="true" /><p>{day.reveal}</p></div>}
               <article className={`printable-letter letter-theme-${letterTheme} ${day.kind === 'birthday' ? 'print-birthday' : ''}`}>
                 <div className="letter-art" aria-hidden="true">
                   <span className="letter-art-watermark"><LetterMotif strokeWidth={1} /></span>
@@ -258,7 +261,7 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, on
             {alreadyComplete ? <div className="completed-pill"><Check size={15} aria-hidden="true" /> Regalo guardado en tus recuerdos</div> : <button type="button" className="primary-button" onClick={complete} disabled={busy || !canComplete}>{busy ? 'Guardando…' : day.kind === 'letter' || day.kind === 'birthday' ? 'Guardar en mis recuerdos' : 'Marcar misión como cumplida'}<Sparkles size={16} aria-hidden="true" /></button>}
             {day.kind === 'game' && !questionsDone && <span className="action-hint">Completa las {day.questions?.length ?? 0} preguntas para recibir tu copo.</span>}
             {photoRequired && !photoPath && <span className="action-hint">Sube una foto para guardar esta postal.</span>}
-            {day.kind === 'birthday' && !birthdayRevealed && <span className="action-hint">Abre primero tu sorpresa dorada.</span>}
+            {requiresGiftReveal && !giftRevealed && <span className="action-hint">{day.day === 25 ? 'Abre primero tu regalo de Navidad.' : 'Abre primero tu sorpresa dorada.'}</span>}
           </div>
         </div>
       </div>
