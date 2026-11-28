@@ -47,6 +47,18 @@ export async function POST(request: NextRequest) {
   }
 
   const space = spaces[0] as PublicSpace
+  const { error: membershipError } = await supabase
+    .from('love_space_members')
+    .upsert(
+      { space_id: space.id, user_id: space.guest_user_id, role: 'member' },
+      { onConflict: 'space_id,user_id', ignoreDuplicates: true },
+    )
+
+  if (membershipError) {
+    console.error('[v0] Public postcard membership setup failed:', membershipError.code)
+    return NextResponse.json({ error: 'El calendario público no está listo para recibir postales.' }, { status: 503 })
+  }
+
   const photoPath = `${space.id}/${space.guest_user_id}/travel-${randomUUID()}.${allowedTypes[file.type]}`
   const storage = supabase.storage.from('couple-moments')
   const { error: uploadError } = await storage.upload(photoPath, file, { contentType: file.type, upsert: false })
