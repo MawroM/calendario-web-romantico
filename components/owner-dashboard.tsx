@@ -14,9 +14,6 @@ type Props = {
 }
 
 export function OwnerDashboard({ responses, travelPostcards, loading, ownerName, onDeletePostcard }: Props) {
-  const [confirmingPostcardId, setConfirmingPostcardId] = useState<string | null>(null)
-  const [deletingPostcardId, setDeletingPostcardId] = useState<string | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
   const contributionCount = responses.length + travelPostcards.length
   return (
     <section className="owner-dashboard" aria-labelledby="owner-dashboard-title">
@@ -52,24 +49,47 @@ export function OwnerDashboard({ responses, travelPostcards, loading, ownerName,
               <h2>Un momento desde España</h2>
               {item.photo_url && <img className="owner-response-image" src={item.photo_url} alt="Postal del viaje compartida" loading="lazy" />}
               {item.caption && <p className="owner-response-text">{item.caption}</p>}
-              <div className="owner-postcard-actions">
-                <a className="owner-postcard-download" href={`/api/admin/postcards?id=${encodeURIComponent(item.id)}`} download><Download size={14} aria-hidden="true" /> Descargar postal y comentario</a>
-                {confirmingPostcardId === item.id ? (
-                  <div className="owner-postcard-confirm" role="group" aria-label="Confirmar borrado de postal">
-                    <span>¿Borrar esta postal definitivamente?</span>
-                    <button type="button" className="owner-postcard-cancel" onClick={() => setConfirmingPostcardId(null)} disabled={deletingPostcardId === item.id}><X size={13} aria-hidden="true" /> Cancelar</button>
-                    <button type="button" className="owner-postcard-delete" onClick={() => { setDeleteError(null); setDeletingPostcardId(item.id); void onDeletePostcard(item.id).then(() => setConfirmingPostcardId(null)).catch((error: unknown) => setDeleteError(error instanceof Error ? error.message : 'No pudimos borrar la postal. Inténtalo de nuevo.')).finally(() => setDeletingPostcardId(null)) }} disabled={deletingPostcardId === item.id}><Trash2 size={13} aria-hidden="true" /> {deletingPostcardId === item.id ? 'Borrando…' : 'Sí, borrar'}</button>
-                  </div>
-                ) : (
-                  <button type="button" className="owner-postcard-delete" onClick={() => { setDeleteError(null); setConfirmingPostcardId(item.id) }}><Trash2 size={13} aria-hidden="true" /> Borrar postal</button>
-                )}
-              </div>
-              {deleteError && confirmingPostcardId === item.id && <p className="owner-postcard-error" role="alert">{deleteError}</p>}
+              <PostcardActions postcardId={item.id} onDeletePostcard={onDeletePostcard} />
             </article>
           ))}
         </div>
       )}
       <p className="owner-dashboard-signoff">{ownerName ? `Un pequeño rincón de ${ownerName} y de ustedes dos.` : 'Un pequeño rincón solo de ustedes dos.'}</p>
     </section>
+  )
+}
+
+export function PostcardActions({ postcardId, onDeletePostcard }: { postcardId: string; onDeletePostcard: (id: string) => Promise<void> }) {
+  const [confirming, setConfirming] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function deletePostcard() {
+    setDeleting(true)
+    setError(null)
+    try {
+      await onDeletePostcard(postcardId)
+      setConfirming(false)
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : 'No pudimos borrar la postal. Inténtalo de nuevo.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <div className="owner-postcard-actions">
+      <a className="owner-postcard-download" href={`/api/admin/postcards?id=${encodeURIComponent(postcardId)}`} download><Download size={14} aria-hidden="true" /> Descargar postal y comentario</a>
+      {confirming ? (
+        <div className="owner-postcard-confirm" role="group" aria-label="Confirmar borrado de postal">
+          <span>¿Borrar esta postal definitivamente?</span>
+          <button type="button" className="owner-postcard-cancel" onClick={() => setConfirming(false)} disabled={deleting}><X size={13} aria-hidden="true" /> Cancelar</button>
+          <button type="button" className="owner-postcard-delete" onClick={() => void deletePostcard()} disabled={deleting}><Trash2 size={13} aria-hidden="true" /> {deleting ? 'Borrando…' : 'Sí, borrar'}</button>
+        </div>
+      ) : (
+        <button type="button" className="owner-postcard-delete" onClick={() => { setError(null); setConfirming(true) }}><Trash2 size={13} aria-hidden="true" /> Borrar postal</button>
+      )}
+      {error && <p className="owner-postcard-error" role="alert">{error}</p>}
+    </div>
   )
 }
