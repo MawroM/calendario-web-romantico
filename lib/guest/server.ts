@@ -34,25 +34,13 @@ export function createServiceClient() {
 }
 
 export function isSameOrigin(request: Request) {
-  const allowedOrigins = new Set([new URL(request.url).origin])
-  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim()
-  const host = forwardedHost || request.headers.get('host')
-  if (host) {
-    const forwardedProtocol = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim()
-    const protocol = forwardedProtocol || new URL(request.url).protocol.replace(':', '')
-    try {
-      allowedOrigins.add(new URL(`${protocol}://${host}`).origin)
-    } catch {
-      return false
-    }
-  }
-
+  const expectedOrigin = new URL(request.url).origin
   const origin = request.headers.get('origin')
-  if (origin) return allowedOrigins.has(origin)
+  if (origin) return origin === expectedOrigin
   const referer = request.headers.get('referer')
   if (!referer) return false
   try {
-    return allowedOrigins.has(new URL(referer).origin)
+    return new URL(referer).origin === expectedOrigin
   } catch {
     return false
   }
