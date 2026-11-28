@@ -23,13 +23,13 @@ function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } })
 }
 
-async function getOwnedPostcard(id: string) {
+async function getOwnedPostcard(id: string, accessToken?: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     return { response: jsonError('Postal no encontrada', 404) } as const
   }
 
   const authClient = await createAuthClient()
-  const { data: { user }, error: authError } = await authClient.auth.getUser()
+  const { data: { user }, error: authError } = await authClient.auth.getUser(accessToken)
   if (authError || !user) return { response: jsonError('No autorizado', 401) } as const
 
   const serviceClient = createServiceClient()
@@ -69,7 +69,8 @@ function escapeHtml(value: string) {
 
 export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get('id') ?? ''
-  const owned = await getOwnedPostcard(id)
+  const accessToken = request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
+  const owned = await getOwnedPostcard(id, accessToken)
   if ('response' in owned) return owned.response
 
   const { postcard, serviceClient } = owned
@@ -125,7 +126,8 @@ export async function DELETE(request: NextRequest) {
   }
   if (typeof body.id !== 'string') return jsonError('Postal no encontrada', 404)
 
-  const owned = await getOwnedPostcard(body.id)
+  const accessToken = request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
+  const owned = await getOwnedPostcard(body.id, accessToken)
   if ('response' in owned) return owned.response
 
   const { postcard, serviceClient } = owned

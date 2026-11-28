@@ -191,12 +191,15 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
 
   async function deleteTravelPostcard(id: string) {
     if (!adminOnly || !supabase) throw new Error('No autorizado')
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+    if (sessionError || !session?.access_token) throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.')
     const response = await fetch('/api/admin/postcards', {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ id }),
     })
-    if (!response.ok) throw new Error('No pudimos borrar la postal. Inténtalo de nuevo.')
+    const result = await response.json().catch(() => null) as { error?: string } | null
+    if (!response.ok) throw new Error(result?.error ?? 'No pudimos borrar la postal. Inténtalo de nuevo.')
     await refreshShared()
   }
 
