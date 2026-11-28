@@ -10,6 +10,7 @@ type Props = {
   userId: string
   demo: boolean
   guestMode?: boolean
+  publicMode?: boolean
   onSave: (photoPath: string, caption: string, demoPhotoUrl?: string) => Promise<void>
 }
 
@@ -22,7 +23,7 @@ function readAsDataUrl(file: File) {
   })
 }
 
-export function TravelPostcardUploader({ spaceId, userId, demo, guestMode = false, onSave }: Props) {
+export function TravelPostcardUploader({ spaceId, userId, demo, guestMode = false, publicMode = false, onSave }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [caption, setCaption] = useState('')
@@ -63,6 +64,26 @@ export function TravelPostcardUploader({ spaceId, userId, demo, guestMode = fals
     setBusy(true)
     setMessage(null)
     const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp'
+    if (publicMode) {
+      const formData = new FormData()
+      formData.set('file', file)
+      formData.set('caption', caption.trim())
+      try {
+        const response = await fetch('/api/public-calendar/postcards', { method: 'POST', body: formData })
+        const result = await response.json().catch(() => null) as { error?: string; photoPath?: string } | null
+        if (!response.ok || !result?.photoPath) throw new Error(result?.error ?? 'No pudimos publicar la postal. Inténtalo otra vez.')
+        await onSave(result.photoPath, caption.trim())
+        setFile(null)
+        setCaption('')
+        if (inputRef.current) inputRef.current.value = ''
+        setMessage('Postal publicada. Ya está visible en el calendario público.')
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : 'No pudimos publicar la postal. Inténtalo otra vez.')
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
     if (guestMode) {
       let uploadedPath: string | undefined
       const formData = new FormData()
@@ -125,7 +146,7 @@ export function TravelPostcardUploader({ spaceId, userId, demo, guestMode = fals
         <span className="travel-postcard-icon"><ImagePlus size={19} aria-hidden="true" /></span>
         <div>
           <h3>Una postal de su viaje</h3>
-          <p>Guarda una foto de España para volver a este momento juntos.</p>
+          <p>{publicMode ? 'Comparte una postal que aparecerá al instante para quienes visiten el calendario.' : 'Guarda una foto de España para volver a este momento juntos.'}</p>
         </div>
       </div>
       <div className="travel-postcard-form-fields">
