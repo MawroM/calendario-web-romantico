@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Download, ExternalLink, Flower2, Gift, Heart, ImagePlus, Leaf, Mail, Moon, Plane, Snowflake, Sparkles, Sun, Upload, X } from 'lucide-react'
+import { ArrowRight, Check, Copy, Download, ExternalLink, Flower2, Gift, Heart, ImagePlus, Leaf, Mail, Moon, Plane, Snowflake, Sparkles, Sun, Upload, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { LoveDay } from '@/lib/love/calendar'
 import { LoveAlbum } from '@/components/love-album'
@@ -70,7 +70,16 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
   const [questionIndex, setQuestionIndex] = useState(0)
   const [choices, setChoices] = useState<string[]>([])
   const [giftRevealed, setGiftRevealed] = useState(false)
+  const [randomizingGift, setRandomizingGift] = useState(false)
+  const [gameCodeRevealed, setGameCodeRevealed] = useState(false)
+  const [gameCodeCopied, setGameCodeCopied] = useState(false)
   const [saved, setSaved] = useState(Boolean(progress?.answer))
+
+  useEffect(() => {
+    if (!randomizingGift) return
+    const timeout = window.setTimeout(() => setRandomizingGift(false), 2600)
+    return () => window.clearTimeout(timeout)
+  }, [randomizingGift])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -182,6 +191,16 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
     }
   }
 
+  async function copyGameCode() {
+    try {
+      await navigator.clipboard.writeText('3WRFG-0NNP6-0AQ7T')
+      setGameCodeCopied(true)
+      window.setTimeout(() => setGameCodeCopied(false), 2200)
+    } catch {
+      setFeedback('No pudimos copiar el código. Puedes seleccionarlo y copiarlo manualmente.')
+    }
+  }
+
   async function complete() {
     setBusy(true)
     setFeedback(null)
@@ -206,7 +225,7 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
   const alreadyComplete = Boolean(progress?.completed_at)
   const photoRequired = day.kind === 'photo'
   const requiresGiftReveal = day.kind === 'birthday' || day.day === 25
-  const canComplete = day.kind === 'game' ? questionsDone : photoRequired ? Boolean(photoPath) && (!requiresGiftReveal || giftRevealed) : requiresGiftReveal ? giftRevealed : true
+  const canComplete = day.kind === 'game' ? questionsDone : photoRequired ? Boolean(photoPath) && (!requiresGiftReveal || giftRevealed) : day.day === 3 ? gameCodeRevealed : requiresGiftReveal ? giftRevealed : true
   const letterTheme = letterDesigns[day.day]?.theme ?? 'classic'
   const LetterMotif = letterMotifs[letterTheme] ?? Heart
   const dialogTheme = ({ 3: 'gold', 24: 'christmas', 25: 'gold', 31: 'midnight', 32: 'newyear' } as Record<number, string>)[day.day]
@@ -229,10 +248,34 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
             </a>
           )}
 
-          {requiresGiftReveal && !giftRevealed && (
+          {day.day === 3 && !giftRevealed && (
+            <button type="button" className="gift-reveal-button" onClick={() => { setGiftRevealed(true); setRandomizingGift(true) }}><Gift size={18} aria-hidden="true" /> Abrir regalo y escoger un juego aleatorio <Sparkles size={16} aria-hidden="true" /></button>
+          )}
+          {day.day === 3 && giftRevealed && (
+            <section className="game-gift-reveal" aria-live="polite" aria-label="Sorpresa de cumpleaños">
+              {randomizingGift ? (
+                <p className="game-gift-status"><Sparkles size={15} aria-hidden="true" /> Abriendo regalo… buscando tu juego aleatorio…</p>
+              ) : (
+                <>
+                  <img className="game-gift-art" src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image.png-M330gKFT7PPv3ASOhLvX9OfFuRFVMn.webp" alt="Kratos y Atreus navegan por un fiordo bajo el título God of War" />
+                  <div className="game-gift-copy">
+                    <p className="game-gift-status">¡Felicidades! El juego aleatorio que te tocó es…</p>
+                    <h3>God of War</h3>
+                    <p>Has obtenido un código para God of War en PC · Steam.</p>
+                    {!gameCodeRevealed ? (
+                      <button type="button" className="game-code-button" onClick={() => setGameCodeRevealed(true)}><Gift size={15} aria-hidden="true" /> Desvelar código</button>
+                    ) : (
+                      <div className="game-code-value"><code>3WRFG-0NNP6-0AQ7T</code><button type="button" onClick={() => void copyGameCode()} aria-label="Copiar código de God of War">{gameCodeCopied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}{gameCodeCopied ? 'Copiado' : 'Copiar código'}</button></div>
+                    )}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+          {requiresGiftReveal && day.day !== 3 && !giftRevealed && (
             <button type="button" className="gift-reveal-button" onClick={() => setGiftRevealed(true)}><Gift size={18} aria-hidden="true" /> {day.day === 25 ? 'Abrir tu regalo de Navidad' : 'Abrir tu sorpresa dorada'} <Sparkles size={16} aria-hidden="true" /></button>
           )}
-          {requiresGiftReveal && giftRevealed && day.reveal && <div className="gift-reveal-note"><Sparkles size={19} aria-hidden="true" /><p>{day.reveal}</p></div>}
+          {requiresGiftReveal && day.day !== 3 && giftRevealed && day.reveal && <div className="gift-reveal-note"><Sparkles size={19} aria-hidden="true" /><p>{day.reveal}</p></div>}
 
           {day.kind === 'album' && <LoveAlbum />}
 
@@ -320,6 +363,7 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
               {day.kind === 'game' && !questionsDone && <span className="action-hint">Completa las {day.questions?.length ?? 0} preguntas para recibir tu copo.</span>}
               {photoRequired && !photoPath && <span className="action-hint">Sube una foto para guardar esta postal.</span>}
               {requiresGiftReveal && !giftRevealed && <span className="action-hint">{day.day === 25 ? 'Abre primero tu regalo de Navidad.' : 'Abre primero tu sorpresa dorada.'}</span>}
+              {day.day === 3 && giftRevealed && !gameCodeRevealed && <span className="action-hint">Desvela el código para guardar este regalo en tus recuerdos.</span>}
             </div>
           )}
         </div>

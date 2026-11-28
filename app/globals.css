@@ -477,8 +477,21 @@
 .gift-reveal-button:hover { background: color-mix(in srgb, var(--dialog-accent, #a77b32) 15%, white); }
 .gift-reveal-note { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 15px; border: 1px solid var(--dialog-border, #e2d2a6); background: var(--dialog-reveal-surface, #fbf3df); color: var(--dialog-copy, #655233); padding: 15px 18px; font: 13px/1.7 Georgia, serif; }
 .gift-reveal-note svg { flex: 0 0 auto; margin-top: 2px; color: var(--dialog-accent, #a17a35); }
-.gift-reveal-note p { margin: 0; }
-.day-dialog-birthday { border-color: #d6bd7e; }
+  .gift-reveal-note p { margin: 0; }
+  .game-gift-reveal { overflow: hidden; margin: 0 0 18px; border: 1px solid #c9b47e; border-radius: 5px; background: linear-gradient(145deg, #182d39, #263f4a 55%, #172832); color: #f8f2e5; box-shadow: 0 12px 30px rgba(20,35,42,.18); }
+  .game-gift-status { margin: 0; padding: 13px 16px; border-bottom: 1px solid rgba(241,219,169,.2); color: #f1dba9; font: 12px/1.6 Georgia, serif; text-align: center; }
+  .game-gift-art { width: 100%; max-height: 270px; display: block; object-fit: cover; object-position: center 35%; }
+  .game-gift-copy { padding: 16px; text-align: center; }
+  .game-gift-copy h3 { margin: 0 0 7px; color: #fff7df; font: 400 23px/1.2 Georgia, serif; }
+  .game-gift-copy > p { margin: 0; color: #d7dedb; font-size: 11px; line-height: 1.6; }
+  .game-code-button { min-height: 42px; margin: 15px auto 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #d4bc79; border-radius: 4px; background: #f1dba9; padding: 0 16px; color: #27343a; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .game-code-button:hover { background: #fff0c8; }
+  .game-code-value { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; }
+  .game-code-value code { border: 1px dashed rgba(241,219,169,.65); border-radius: 4px; background: rgba(0,0,0,.22); padding: 10px 12px; color: #fff1c9; font: 600 14px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+  .game-code-value button { min-height: 38px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,.35); border-radius: 4px; background: rgba(255,255,255,.08); padding: 0 10px; color: #fff; font-size: 10px; cursor: pointer; }
+  .game-code-value button:hover { background: rgba(255,255,255,.16); }
+  @media (max-width: 520px) { .game-gift-art { max-height: 190px; } .game-code-value { flex-direction: column; } .game-code-value code { font-size: 12px; } }
+  .day-dialog-birthday { border-color: #d6bd7e; }
 .day-dialog-birthday .print-birthday { border-color: #decf9f; }
 .day-dialog-theme-christmas { --dialog-border: #b7cbb5; --dialog-ribbon: #28543a; --dialog-ribbon-text: #f3e7c8; --dialog-ribbon-accent: #a52e3a; --dialog-ribbon-secondary: #e2b45d; --dialog-surface: #f1f5ec; --dialog-reveal-surface: #e8f1e6; --dialog-accent: #346b48; --dialog-copy: #3f6049; --dialog-action: #28543a; }
 .day-dialog-theme-gold { --dialog-border: #d9c699; --dialog-ribbon: #a77b32; --dialog-ribbon-text: #fffaf0; --dialog-ribbon-accent: #74511e; --dialog-ribbon-secondary: #e1c172; --dialog-surface: #faf5e8; --dialog-reveal-surface: #f0e2bd; --dialog-accent: #a77b32; --dialog-copy: #655233; --dialog-action: #8b682f; }

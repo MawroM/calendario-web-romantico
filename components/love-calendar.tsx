@@ -123,7 +123,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
 
   function openGift(day: LoveDay) {
     const unlockTime = getUnlockDate(day.day).getTime()
-    const unlocked = demo || (now !== null && now >= unlockTime)
+    const unlocked = testMode || (now !== null && now >= unlockTime)
     if (!unlocked || openingDay !== null) return
     setOpeningDay(day.day)
     window.setTimeout(() => setSelectedDay(day), 680)
@@ -296,7 +296,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
     await mutate('auth-user', null, false)
   }
 
-  const testMode = demo
+  const testMode = demo || adminOnly
   const welcome = publicMode || space.created_by === userId || guestMode ? 'Hola Melissa' : displayName ? `Hola ${displayName}` : 'Hola, amor'
 
   return (
@@ -319,7 +319,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
         <OwnerDashboard responses={partnerProgress} travelPostcards={partnerTravelPostcards} loading={sharedLoading} ownerName={displayName} />
       ) : (
         <>
-      {testMode && <div className="test-banner"><Sparkles size={15} aria-hidden="true" /><span>{demo ? 'Vista de prueba: los cambios no se guardan y las sorpresas están abiertas.' : 'Modo de prueba activado: todos los regalos están abiertos.'}</span></div>}
+      {testMode && <div className="test-banner"><Sparkles size={15} aria-hidden="true" /><span>{adminOnly ? 'Vista de administrador: todos los regalos están abiertos para que puedas probarlos.' : 'Vista de prueba: los cambios no se guardan y las sorpresas están abiertas.'}</span></div>}
       {!demo && sharedError && <div className="inline-warning" role="alert">No pudimos actualizar los recuerdos. Tu contenido sigue guardado; vuelve a intentarlo.</div>}
       {inviteError && <div className="inline-warning" role="alert">No pudimos crear el enlace privado. Vuelve a intentarlo.</div>}
       {adminOnly && <p className="shared-visibility-note" role="note">El enlace no caduca: cualquiera que lo tenga puede entrar y añadir recuerdos y fotos sin cuenta. Crear otro enlace revoca el anterior; compártelo solo con ella.</p>}
