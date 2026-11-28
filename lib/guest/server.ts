@@ -36,20 +36,25 @@ export function createServiceClient() {
 export function isSameOrigin(request: Request) {
   const requestUrl = new URL(request.url)
   const expectedOrigins = new Set([requestUrl.origin])
-  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0].trim()
-  const forwardedProtocol = request.headers.get('x-forwarded-proto')?.split(',')[0].trim().toLowerCase()
-
-  if (forwardedHost && (forwardedProtocol === 'http' || forwardedProtocol === 'https')) {
-    try {
-      expectedOrigins.add(new URL(`${forwardedProtocol}://${forwardedHost}`).origin)
-    } catch {
-      return false
-    }
-  }
+  const expectedHosts = [
+    requestUrl.host,
+    request.headers.get('host')?.split(',')[0].trim(),
+    request.headers.get('x-forwarded-host')?.split(',')[0].trim(),
+  ].filter((host): host is string => Boolean(host))
 
   function matchesExpectedOrigin(value: string) {
     try {
-      return expectedOrigins.has(new URL(value).origin)
+      const origin = new URL(value)
+      if (origin.protocol !== 'http:' && origin.protocol !== 'https:') return false
+      if (expectedOrigins.has(origin.origin)) return true
+      return expectedHosts.some((host) => {
+        if (host.split('').some((character) => character.charCodeAt(0) <= 32 || character.charCodeAt(0) === 47 || character.charCodeAt(0) === 63 || character.charCodeAt(0) === 35 || character.charCodeAt(0) === 64 || character.charCodeAt(0) === 92)) return false
+        try {
+          return new URL(`${origin.protocol}//${host}`).host.toLowerCase() === origin.host.toLowerCase()
+        } catch {
+          return false
+        }
+      })
     } catch {
       return false
     }
