@@ -34,16 +34,31 @@ export function createServiceClient() {
 }
 
 export function isSameOrigin(request: Request) {
-  const expectedOrigin = new URL(request.url).origin
-  const origin = request.headers.get('origin')
-  if (origin) return origin === expectedOrigin
-  const referer = request.headers.get('referer')
-  if (!referer) return false
-  try {
-    return new URL(referer).origin === expectedOrigin
-  } catch {
-    return false
+  const requestUrl = new URL(request.url)
+  const expectedOrigins = new Set([requestUrl.origin])
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0].trim()
+  const forwardedProtocol = request.headers.get('x-forwarded-proto')?.split(',')[0].trim().toLowerCase()
+
+  if (forwardedHost && (forwardedProtocol === 'http' || forwardedProtocol === 'https')) {
+    try {
+      expectedOrigins.add(new URL(`${forwardedProtocol}://${forwardedHost}`).origin)
+    } catch {
+      return false
+    }
   }
+
+  function matchesExpectedOrigin(value: string) {
+    try {
+      return expectedOrigins.has(new URL(value).origin)
+    } catch {
+      return false
+    }
+  }
+
+  const origin = request.headers.get('origin')
+  if (origin) return matchesExpectedOrigin(origin)
+  const referer = request.headers.get('referer')
+  return referer ? matchesExpectedOrigin(referer) : false
 }
 
 export function isGuestPhotoPath(path: unknown, context: GuestContext): path is string {
