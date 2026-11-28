@@ -171,9 +171,9 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
   const activityPostcards = progress.filter((item) => Boolean(item.photo_path) && Boolean(item.photo_url))
   const travelPostcards = demo ? demoTravelPostcards : sharedData?.travelPostcards ?? []
   const postcardCount = activityPostcards.length + travelPostcards.length
-  const partnerProgress = progress.filter((item) => item.user_id !== userId && (item.answer || item.photo_path))
-  const partnerTravelPostcards = travelPostcards.filter((item) => item.user_id !== userId)
-  const hasUnseenContributions = partnerProgress.some((item) => !item.owner_seen_at) || partnerTravelPostcards.some((item) => !item.owner_seen_at)
+  const adminContributions = progress.filter((item) => item.answer || item.photo_path)
+  const adminTravelPostcards = travelPostcards
+  const hasUnseenContributions = progress.some((item) => item.user_id !== userId && (item.answer || item.photo_path) && !item.owner_seen_at) || travelPostcards.some((item) => item.user_id !== userId && !item.owner_seen_at)
   const markingSeen = useRef(false)
 
   useEffect(() => {
@@ -188,6 +188,19 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
       }
     })()
   }, [adminOnly, demo, hasUnseenContributions, refreshShared, sharedData, space.id, supabase])
+
+  async function deleteContribution(kind: 'travel' | 'activity', item: LoveTravelPostcard | LoveProgress) {
+    if (!adminOnly || demo || !supabase) throw new Error('Solo el propietario puede gestionar las postales')
+    const response = await fetch('/api/admin/postcards', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(kind === 'travel'
+        ? { kind, id: (item as LoveTravelPostcard).id }
+        : { kind, dayIndex: (item as LoveProgress).day_index, userId: item.user_id }),
+    })
+    if (!response.ok) throw new Error('No se pudo eliminar el recuerdo')
+    await refreshShared()
+  }
 
   async function saveTravelPostcard(photoPath: string, caption: string, demoPhotoUrl?: string) {
     if (publicMode) return
@@ -316,7 +329,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
       </header>
 
       {adminOnly && view === 'admin' ? (
-        <OwnerDashboard responses={partnerProgress} travelPostcards={partnerTravelPostcards} loading={sharedLoading} ownerName={displayName} />
+        <OwnerDashboard responses={adminContributions} travelPostcards={adminTravelPostcards} loading={sharedLoading} ownerName={displayName} ownerId={userId} onDelete={deleteContribution} />
       ) : (
         <>
       {testMode && <div className="test-banner"><Sparkles size={15} aria-hidden="true" /><span>{demo ? 'Vista de prueba: los cambios no se guardan y las sorpresas están abiertas.' : 'Modo de prueba activado: todos los regalos están abiertos.'}</span></div>}
