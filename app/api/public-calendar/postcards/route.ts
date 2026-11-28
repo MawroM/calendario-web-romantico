@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { createServiceClient, isSameOrigin } from '@/lib/guest/server'
+import { createServiceClient } from '@/lib/guest/server'
 
 const allowedTypes: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -20,8 +20,6 @@ async function hasValidImageSignature(file: File) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isSameOrigin(request)) return NextResponse.json({ error: 'Solicitud no permitida' }, { status: 403 })
-
   let formData: FormData
   try {
     formData = await request.formData()
