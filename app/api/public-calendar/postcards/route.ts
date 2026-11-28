@@ -9,7 +9,7 @@ const allowedTypes: Record<string, string> = {
 }
 const maxBytes = 10 * 1024 * 1024
 
-type PublicSpace = { id: string; guest_user_id: string }
+type PublicSpace = { id: string; created_by: string }
 
 async function hasValidImageSignature(file: File) {
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer())
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
   const supabase = createServiceClient()
   const { data: spaces, error: spaceError } = await supabase
     .from('love_spaces')
-    .select('id,guest_user_id')
+    .select('id,created_by')
     .limit(2)
 
   if (spaceError || !spaces || spaces.length !== 1) {
@@ -47,26 +47,14 @@ export async function POST(request: NextRequest) {
   }
 
   const space = spaces[0] as PublicSpace
-  const { error: membershipError } = await supabase
-    .from('love_space_members')
-    .upsert(
-      { space_id: space.id, user_id: space.guest_user_id, role: 'member' },
-      { onConflict: 'space_id,user_id', ignoreDuplicates: true },
-    )
-
-  if (membershipError) {
-    console.error('[v0] Public postcard membership setup failed:', membershipError.code)
-    return NextResponse.json({ error: 'El calendario público no está listo para recibir postales.' }, { status: 503 })
-  }
-
-  const photoPath = `${space.id}/${space.guest_user_id}/travel-${randomUUID()}.${allowedTypes[file.type]}`
+  const photoPath = `${space.id}/${space.created_by}/travel-${randomUUID()}.${allowedTypes[file.type]}`
   const storage = supabase.storage.from('couple-moments')
   const { error: uploadError } = await storage.upload(photoPath, file, { contentType: file.type, upsert: false })
   if (uploadError) return NextResponse.json({ error: 'No pudimos subir la foto. Inténtalo de nuevo.' }, { status: 500 })
 
   const { error: insertError } = await supabase.from('love_travel_postcards').insert({
     space_id: space.id,
-    user_id: space.guest_user_id,
+    user_id: space.created_by,
     photo_path: photoPath,
     caption: captionValue.trim() || null,
   })
