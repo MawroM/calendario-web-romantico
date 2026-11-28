@@ -189,6 +189,17 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
     })()
   }, [adminOnly, demo, hasUnseenContributions, refreshShared, sharedData, space.id, supabase])
 
+  async function deleteTravelPostcard(id: string) {
+    if (!adminOnly || !supabase) throw new Error('No autorizado')
+    const response = await fetch('/api/admin/postcards', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    })
+    if (!response.ok) throw new Error('No pudimos borrar la postal. Inténtalo de nuevo.')
+    await refreshShared()
+  }
+
   async function saveTravelPostcard(photoPath: string, caption: string, demoPhotoUrl?: string) {
     if (publicMode) return
     if (demo) {
@@ -316,7 +327,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
       </header>
 
       {adminOnly && view === 'admin' ? (
-        <OwnerDashboard responses={partnerProgress} travelPostcards={partnerTravelPostcards} loading={sharedLoading} ownerName={displayName} />
+        <OwnerDashboard responses={partnerProgress} travelPostcards={partnerTravelPostcards} loading={sharedLoading} ownerName={displayName} onDeletePostcard={deleteTravelPostcard} />
       ) : (
         <>
       {testMode && <div className="test-banner"><Sparkles size={15} aria-hidden="true" /><span>{adminOnly ? 'Vista de administrador: todos los regalos están abiertos para que puedas probarlos.' : 'Vista de prueba: los cambios no se guardan y las sorpresas están abiertas.'}</span></div>}
