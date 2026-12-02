@@ -19,7 +19,7 @@ function friendlyAuthError(error: unknown) {
 }
 
 export function LoveAuth({ onDemo, inviteCode }: { onDemo?: () => void; inviteCode?: string }) {
-  const [mode, setMode] = useState<AuthMode>(inviteCode ? 'signup' : 'signin')
+  const [mode, setMode] = useState<AuthMode>('signin')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -28,11 +28,10 @@ export function LoveAuth({ onDemo, inviteCode }: { onDemo?: () => void; inviteCo
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (inviteCode) setMode('signup')
     if (new URLSearchParams(window.location.search).get('auth') === 'error') {
       setError('No pudimos confirmar el acceso. Abre otra vez el enlace que recibiste por correo.')
     }
-  }, [inviteCode])
+  }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -85,7 +84,7 @@ export function LoveAuth({ onDemo, inviteCode }: { onDemo?: () => void; inviteCo
         <p className="eyebrow">UN PEQUEÑO UNIVERSO PARA DOS</p>
         <h1 id="auth-title">32 días más<br /><em>cerca de ti</em></h1>
         <p className="auth-lede">Una sorpresa cada día, aunque nos separen kilómetros.</p>
-        {inviteCode && <p className="auth-invite-note" role="note">Tu pareja te ha enviado una invitación. Crea tu cuenta o inicia sesión para unirte al calendario compartido.</p>}
+        {inviteCode && <p className="auth-invite-note" role="note">Tu pareja te ha enviado una invitación. Inicia sesión con tu correo; si aún no tienes cuenta, elige «Crear cuenta» para unirte al calendario compartido.</p>}
         <div className="auth-switch" role="tablist" aria-label="Acceso">
           <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'is-active' : ''} onClick={() => { setMode('signin'); setError(null); setMessage(null) }}>Entrar</button>
           <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'is-active' : ''} onClick={() => { setMode('signup'); setError(null); setMessage(null) }}>Crear cuenta</button>
