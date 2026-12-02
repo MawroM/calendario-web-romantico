@@ -1,32 +1,35 @@
-import { randomBytes } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient as createAuthClient } from '@/lib/supabase/server'
-import { createServiceClient, hashGuestToken, isSameOrigin } from '@/lib/guest/server'
+import { isSameOrigin } from '@/lib/guest/server'
+import { createClient } from '@/lib/supabase/server'
 
 export async function POST(request: NextRequest) {
-  if (!isSameOrigin(request)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  if (!isSameOrigin(request)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
-  const authClient = await createAuthClient()
-  const { data: { user }, error: authError } = await authClient.auth.getUser()
-  if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const supabase = await createClient()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
-  const serviceClient = createServiceClient()
-  const { data: space, error: spaceError } = await serviceClient
-    .from('love_spaces')
-    .select('id')
-    .eq('created_by', user.id)
+  const { data: membership, error: membershipError } = await supabase
+    .from('love_space_members')
+    .select('space_id')
+    .eq('user_id', user.id)
+    .limit(1)
     .maybeSingle()
-  if (spaceError) return NextResponse.json({ error: 'Could not find the space' }, { status: 500 })
-  if (!space) return NextResponse.json({ error: 'Space not found' }, { status: 404 })
+  if (membershipError) return NextResponse.json({ error: 'invite_unavailable' }, { status: 500 })
+  if (!membership) return NextResponse.json({ error: 'space_not_found' }, { status: 404 })
 
-  const token = randomBytes(32).toString('hex')
-  const { error: updateError } = await serviceClient
-    .from('love_spaces')
-    .update({ guest_access_token_hash: hashGuestToken(token) })
-    .eq('id', space.id)
-  if (updateError) return NextResponse.json({ error: 'Could not create invite' }, { status: 500 })
+  const { data: inviteCode, error: inviteError } = await supabase.rpc('create_love_invite', {
+    p_space_id: membership.space_id,
+  })
+  if (inviteError) {
+    const isFull = inviteError.message.toLowerCase().includes('space is full')
+    return NextResponse.json({ error: isFull ? 'space_full' : 'invite_unavailable' }, { status: isFull ? 409 : 500 })
+  }
+  if (typeof inviteCode !== 'string' || !/^[a-f0-9]{32,128}$/i.test(inviteCode)) {
+    return NextResponse.json({ error: 'invite_unavailable' }, { status: 500 })
+  }
 
-  const inviteUrl = new URL('/invite', 'https://calendario-web-melissa.vercel.app')
-  inviteUrl.searchParams.set('token', token)
+  const inviteUrl = new URL('/login', request.url)
+  inviteUrl.searchParams.set('invite', inviteCode)
   return NextResponse.json({ url: inviteUrl.toString() }, { headers: { 'Cache-Control': 'no-store' } })
 }

@@ -184,9 +184,10 @@
 .topnav button.topnav-active { border-bottom-color: var(--wine); }
 .nav-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 99px; padding: 0 5px; color: var(--wine); background: rgba(146,70,77,.09); font-size: 10px; }
 .topbar-end { min-width: 165px; display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
-.invite-button, .signout-button { display: inline-flex; align-items: center; gap: 7px; border: 1px solid transparent; border-radius: 99px; background: transparent; color: var(--pine); padding: 9px 12px; font-size: 11px; cursor: pointer; transition: background .2s ease, border-color .2s ease; }
-.invite-button { border-color: rgba(31,64,52,.19); }
-.invite-button:hover, .signout-button:hover { background: rgba(31,64,52,.07); }
+.invite-button, .signout-button, .account-entry { display: inline-flex; align-items: center; gap: 7px; border: 1px solid transparent; border-radius: 99px; background: transparent; color: var(--pine); padding: 9px 12px; font-size: 11px; cursor: pointer; transition: background .2s ease, border-color .2s ease; }
+.invite-button, .account-entry { border-color: rgba(31,64,52,.19); }
+.account-entry { text-decoration: none; white-space: nowrap; }
+.invite-button:hover, .signout-button:hover, .account-entry:hover { background: rgba(31,64,52,.07); }
 .test-banner, .inline-warning, .demo-note { max-width: 1190px; margin: 14px auto 0; display: flex; align-items: center; gap: 9px; border: 1px solid #dfc995; border-radius: 8px; background: #f4ead1; padding: 10px 14px; color: #675230; font-size: 12px; }
 .test-banner svg { color: #9a7840; }
 .inline-warning { border-color: #e3c3b7; background: #fbefeb; color: #713940; }
@@ -385,6 +386,7 @@
 .auth-card h1, .setup-card h1 { margin: 11px 0 8px; text-align: center; color: var(--ink); font-size: 39px; }
 .auth-card h1 em, .setup-card h1 em { color: var(--wine); }
 .auth-lede, .setup-copy { max-width: 310px; margin: 0 auto 21px; color: #748076; font-size: 11px; line-height: 1.7; text-align: center; }
+.auth-invite-note { max-width: 330px; margin: -8px auto 18px; border: 1px solid rgba(194,155,84,.3); border-radius: 8px; background: #f5efdf; padding: 10px 12px; color: var(--pine); font-size: 11px; line-height: 1.55; text-align: center; }
 .auth-switch, .setup-switch { display: flex; margin: 0 0 17px; border-bottom: 1px solid var(--line); }
 .auth-switch button, .setup-switch button { flex: 1; min-height: 38px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #829087; font-size: 11px; cursor: pointer; }
 .auth-switch button.is-active, .setup-switch button.is-active { border-bottom-color: var(--wine); color: var(--pine); font-weight: 600; }
@@ -592,6 +594,8 @@
   .topbar-end { min-width: 0; gap: 0; }
   .invite-button { width: 34px; height: 34px; justify-content: center; padding: 0; overflow: hidden; font-size: 0; }
   .invite-button svg { flex: 0 0 auto; }
+.account-entry { gap: 4px; padding: 8px 9px; font-size: 9px; }
+  .account-entry svg { width: 12px; }
   .signout-button { padding: 8px; }
   .signout-text { display: none; }
   .test-banner, .inline-warning { margin-top: 10px; align-items: flex-start; font-size: 10px; line-height: 1.5; }

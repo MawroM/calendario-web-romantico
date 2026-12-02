@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { ArrowRight, Heart, LockKeyhole, Mail, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { mutate } from 'swr'
@@ -18,14 +18,21 @@ function friendlyAuthError(error: unknown) {
   return 'No pudimos completar el acceso. Inténtalo de nuevo en un momento.'
 }
 
-export function LoveAuth({ onDemo }: { onDemo?: () => void }) {
-  const [mode, setMode] = useState<AuthMode>('signin')
+export function LoveAuth({ onDemo, inviteCode }: { onDemo?: () => void; inviteCode?: string }) {
+  const [mode, setMode] = useState<AuthMode>(inviteCode ? 'signup' : 'signin')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (inviteCode) setMode('signup')
+    if (new URLSearchParams(window.location.search).get('auth') === 'error') {
+      setError('No pudimos confirmar el acceso. Abre otra vez el enlace que recibiste por correo.')
+    }
+  }, [inviteCode])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -38,11 +45,14 @@ export function LoveAuth({ onDemo }: { onDemo?: () => void }) {
 
     try {
       if (mode === 'signup') {
+        const redirectUrl = new URL(process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`)
+        const safeInviteCode = inviteCode && /^[a-f0-9]{32,128}$/i.test(inviteCode) ? inviteCode : null
+        redirectUrl.searchParams.set('next', safeInviteCode ? `/login?invite=${safeInviteCode}` : '/login')
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
-            emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
+            emailRedirectTo: redirectUrl.toString(),
             data: { display_name: name.trim() },
           },
         })
@@ -50,7 +60,9 @@ export function LoveAuth({ onDemo }: { onDemo?: () => void }) {
         if (data.session?.user) {
           await mutate('auth-user', data.session.user)
         } else {
-          setMessage('Te enviamos un enlace para confirmar tu correo. Cuando lo abras, este pequeño universo estará listo para ti.')
+          setMessage(inviteCode
+            ? 'Te enviamos un enlace para confirmar tu correo. Después volverás a la invitación para entrar al calendario.'
+            : 'Te enviamos un enlace para confirmar tu correo. Cuando lo abras, podrás entrar a tu cuenta.')
         }
       } else {
         const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
@@ -73,6 +85,7 @@ export function LoveAuth({ onDemo }: { onDemo?: () => void }) {
         <p className="eyebrow">UN PEQUEÑO UNIVERSO PARA DOS</p>
         <h1 id="auth-title">32 días más<br /><em>cerca de ti</em></h1>
         <p className="auth-lede">Una sorpresa cada día, aunque nos separen kilómetros.</p>
+        {inviteCode && <p className="auth-invite-note" role="note">Tu pareja te ha enviado una invitación. Crea tu cuenta o inicia sesión para unirte al calendario compartido.</p>}
         <div className="auth-switch" role="tablist" aria-label="Acceso">
           <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'is-active' : ''} onClick={() => { setMode('signin'); setError(null); setMessage(null) }}>Entrar</button>
           <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'is-active' : ''} onClick={() => { setMode('signup'); setError(null); setMessage(null) }}>Crear cuenta</button>

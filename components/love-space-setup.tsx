@@ -69,9 +69,9 @@ export function LoveSpaceSetup({ userId, displayName, inviteCode: guestInviteCod
           <div className="setup-icon"><Heart fill="currentColor" aria-hidden="true" /></div>
           <p className="eyebrow">UN LUGAR SOLO DE USTEDES</p>
           <h1>Tu rincón<br /><em>ya te espera</em></h1>
-          <p className="setup-copy">{error ?? (busy ? 'Estamos preparando tu espacio privado…' : 'Abre la invitación para entrar a vuestro calendario.')}</p>
+          <p className="setup-copy">{error ?? (busy ? 'Estamos añadiendo tu cuenta al calendario compartido…' : 'Tu cuenta está lista. Estamos preparando vuestro calendario.')}</p>
           {error && <button className="primary-button auth-submit" type="button" onClick={() => void joinInvitedSpace()}>Volver a intentar <ArrowRight size={16} aria-hidden="true" /></button>}
-          <p className="auth-private"><Sparkles size={13} aria-hidden="true" /> No necesitas crear una cuenta ni recordar una contraseña.</p>
+          <p className="auth-private"><Sparkles size={13} aria-hidden="true" /> Invitación de un solo uso para las dos cuentas.</p>
         </section>
       </main>
     )

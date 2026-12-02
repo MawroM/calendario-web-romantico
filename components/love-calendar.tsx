@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import useSWR, { mutate } from 'swr'
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
-import { ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, Copy, Gift, Heart, LogOut, Snowflake, Sparkles, Camera, LockKeyhole } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, Copy, Gift, Heart, LogIn, LogOut, Snowflake, Sparkles, Camera, LockKeyhole } from 'lucide-react'
 import { LoveAuth } from '@/components/love-auth'
 import { LoveSpaceSetup } from '@/components/love-space-setup'
 import { DayExperience } from '@/components/day-experience'
@@ -17,7 +17,7 @@ type View = 'admin' | 'calendar' | 'postcards'
 type SharedData = { progress: LoveProgress[]; rewards: { user_id: string; snowflakes: number }[]; travelPostcards: LoveTravelPostcard[] }
 type PublicCalendarPayload = { userId: string; displayName: string; space: LoveSpace; sharedData: SharedData }
 
-export function LoveCalendar({ adminOnly = false }: { adminOnly?: boolean }) {
+export function LoveCalendar({ adminOnly = false, requireAuth = false }: { adminOnly?: boolean; requireAuth?: boolean }) {
   const supabase = createClient()
   const [demo, setDemo] = useState(false)
   const [inviteCode, setInviteCode] = useState<string | null>(null)
@@ -41,10 +41,9 @@ export function LoveCalendar({ adminOnly = false }: { adminOnly?: boolean }) {
   if (isLoading) return <LoadingScreen />
   if (error) return <MessageScreen title="No pudimos abrir el espacio" message="Comprueba tu conexión y vuelve a intentarlo." onRetry={() => void mutate('auth-user')} />
   if (demo) return <CalendarWorkspace demo userId="demo-user" displayName="Melissa" space={{ id: 'demo-space', name: 'Nuestro pequeño universo', created_by: '' }} onExitDemo={() => setDemo(false)} />
-  if (!user && adminOnly) return <LoveAuth />
-  if (!user && inviteCode) return <GuestInviteScreen error />
+  if (!user && (adminOnly || requireAuth || inviteCode)) return <LoveAuth inviteCode={inviteCode ?? undefined} />
   if (!user) return <GuestInviteScreen />
-  return <AuthenticatedCalendar user={user} adminOnly={adminOnly} inviteCode={inviteCode} />
+  return <AuthenticatedCalendar user={user} adminOnly={adminOnly} requireAuth={requireAuth} inviteCode={inviteCode} />
 }
 
 export function PublicLoveCalendar() {
@@ -73,7 +72,7 @@ export function GuestLoveCalendar() {
   return <CalendarWorkspace guestMode userId={data.userId} displayName={data.displayName} space={data.space} />
 }
 
-function AuthenticatedCalendar({ user, adminOnly, inviteCode }: { user: User; adminOnly: boolean; inviteCode: string | null }) {
+function AuthenticatedCalendar({ user, adminOnly, requireAuth, inviteCode }: { user: User; adminOnly: boolean; requireAuth: boolean; inviteCode: string | null }) {
   const supabase = createClient()
   const { data: space, error, isLoading } = useSWR<LoveSpace | null>(['love-space', user.id], async () => {
     const { data: membership, error: memberError } = await supabase
@@ -95,11 +94,11 @@ function AuthenticatedCalendar({ user, adminOnly, inviteCode }: { user: User; ad
 
   if (isLoading) return <LoadingScreen />
   if (error) return <MessageScreen title="No pudimos encontrar vuestro espacio" message="Vuelve a cargar la página. Tus recuerdos siguen protegidos." onRetry={() => void mutate(['love-space', user.id])} />
-  if (!space && adminOnly) return <LoveSpaceSetup userId={user.id} displayName={String(user.user_metadata?.display_name ?? '')} />
   if (!space && inviteCode) return <LoveSpaceSetup userId={user.id} displayName="" inviteCode={inviteCode} />
+  if (!space && (adminOnly || requireAuth)) return <LoveSpaceSetup userId={user.id} displayName={String(user.user_metadata?.display_name ?? '')} />
   if (!space) return <GuestInviteScreen />
   if (adminOnly && space.created_by !== user.id) return <OwnerAccessDenied />
-  const displayName = space.created_by === user.id ? String(user.user_metadata?.display_name ?? '') : 'Melissa'
+  const displayName = String(user.user_metadata?.display_name ?? '').trim() || (space.created_by === user.id ? 'Melissa' : 'Amor')
   return <CalendarWorkspace adminOnly={adminOnly} userId={user.id} displayName={displayName} space={space} />
 }
 
@@ -111,7 +110,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
   const [now, setNow] = useState<number | null>(null)
   const [copied, setCopied] = useState(false)
   const [inviteBusy, setInviteBusy] = useState(false)
-  const [inviteError, setInviteError] = useState(false)
+  const [inviteError, setInviteError] = useState<string | null>(null)
   const [demoProgress, setDemoProgress] = useState<LoveProgress[]>([])
   const [demoTravelPostcards, setDemoTravelPostcards] = useState<LoveTravelPostcard[]>([])
 
@@ -291,18 +290,20 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
   async function copyInvite() {
     if (inviteBusy) return
     setInviteBusy(true)
-    setInviteError(false)
+    setInviteError(null)
     setCopied(false)
     try {
       const response = await fetch('/api/admin/invite', { method: 'POST' })
-      if (!response.ok) throw new Error('Could not create invite')
-      const { url } = await response.json() as { url?: string }
-      if (!url) throw new Error('Invalid invitation')
-      await navigator.clipboard.writeText(url)
+      const payload = await response.json().catch(() => null) as { url?: string; error?: string } | null
+      if (!response.ok) throw new Error(payload?.error === 'space_full' ? 'space_full' : 'invite_failed')
+      if (!payload?.url) throw new Error('invite_failed')
+      await navigator.clipboard.writeText(payload.url)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2200)
-    } catch {
-      setInviteError(true)
+    } catch (issue) {
+      setInviteError(issue instanceof Error && issue.message === 'space_full'
+        ? 'Este espacio ya tiene dos cuentas.'
+        : 'No pudimos crear la invitación. Vuelve a intentarlo.')
     } finally {
       setInviteBusy(false)
     }
@@ -326,9 +327,11 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
           <button type="button" className={view === 'postcards' ? 'topnav-active' : ''} onClick={() => setView('postcards')}><Camera size={15} aria-hidden="true" /> Postales <span className="nav-count">{postcardCount}</span></button>
         </nav>
         <div className="topbar-end">
-          {adminOnly && !demo && <button className="invite-button" type="button" onClick={() => void copyInvite()} disabled={inviteBusy}><Copy size={14} aria-hidden="true" /> {inviteBusy ? 'Creando enlace…' : copied ? 'Enlace copiado' : 'Crear enlace privado'}</button>}
+          {publicMode && <a className="account-entry" href="/login"><LogIn size={14} aria-hidden="true" /><span>Entrar / crear cuenta</span></a>}
+          {!publicMode && !guestMode && !demo && !adminOnly && space.created_by === userId && <a className="account-entry" href="/admin"><LockKeyhole size={14} aria-hidden="true" /><span>Panel privado</span></a>}
+          {adminOnly && !demo && <button className="invite-button" type="button" onClick={() => void copyInvite()} disabled={inviteBusy}><Copy size={14} aria-hidden="true" /> {inviteBusy ? 'Creando enlace…' : copied ? 'Enlace copiado' : 'Invitar a su cuenta'}</button>}
           {demo && <button className="signout-button" type="button" onClick={onExitDemo} aria-label="Salir de la prueba"><ArrowLeft size={15} aria-hidden="true" /><span className="signout-text">Salir de la prueba</span></button>}
-          {adminOnly && !demo && <button className="signout-button" type="button" onClick={() => void signOut()} aria-label="Cerrar sesión"><LogOut size={15} aria-hidden="true" /><span className="signout-text">Salir</span></button>}
+          {!publicMode && !guestMode && !demo && <button className="signout-button" type="button" onClick={() => void signOut()} aria-label="Cerrar sesión"><LogOut size={15} aria-hidden="true" /><span className="signout-text">Salir</span></button>}
         </div>
       </header>
 
@@ -338,8 +341,8 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
         <>
       {testMode && <div className="test-banner"><Sparkles size={15} aria-hidden="true" /><span>{adminOnly ? 'Vista de administrador: todos los regalos están abiertos para que puedas probarlos.' : 'Vista de prueba: los cambios no se guardan y las sorpresas están abiertas.'}</span></div>}
       {!demo && sharedError && <div className="inline-warning" role="alert">No pudimos actualizar los recuerdos. Tu contenido sigue guardado; vuelve a intentarlo.</div>}
-      {inviteError && <div className="inline-warning" role="alert">No pudimos crear el enlace privado. Vuelve a intentarlo.</div>}
-      {adminOnly && <p className="shared-visibility-note" role="note">El enlace no caduca: cualquiera que lo tenga puede entrar y añadir recuerdos y fotos sin cuenta. Crear otro enlace revoca el anterior; compártelo solo con ella.</p>}
+      {inviteError && <div className="inline-warning" role="alert">{inviteError}</div>}
+      {adminOnly && <p className="shared-visibility-note" role="note">Comparte con ella el enlace para que cree su cuenta o inicie sesión. La invitación es privada, de un solo uso y caduca en 7 días.</p>}
 
       <section className="hero-panel" id="inicio">
         <div className="hero-copy">
@@ -458,9 +461,10 @@ function OwnerAccessDenied() {
       <section className="setup-card">
         <div className="setup-icon"><LockKeyhole aria-hidden="true" /></div>
         <p className="eyebrow">PANEL PRIVADO</p>
-        <h1>Este espacio<br /><em>es solo del propietario</em></h1>
-        <p className="setup-copy">Inicia sesión con la cuenta que creó el calendario para ver las respuestas y postales.</p>
-        <button className="primary-button auth-submit" type="button" onClick={() => void changeAccount()}>Cambiar de cuenta <ArrowRight size={16} aria-hidden="true" /></button>
+        <h1>Panel privado<br /><em>solo del propietario</em></h1>
+        <p className="setup-copy">Tu cuenta puede usar el calendario compartido, guardar fotos y completar actividades desde el acceso normal.</p>
+        <a className="primary-button auth-submit" href="/login">Abrir calendario compartido <ArrowRight size={16} aria-hidden="true" /></a>
+        <button className="signout-button" type="button" onClick={() => void changeAccount()}>Cambiar de cuenta <ArrowRight size={16} aria-hidden="true" /></button>
       </section>
     </main>
   )
