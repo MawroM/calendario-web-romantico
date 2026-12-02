@@ -519,6 +519,73 @@
 .activity-response label, .photo-prompt { margin: 0; color: #526458; font-size: 11px; line-height: 1.65; }
 .activity-response textarea { width: 100%; resize: vertical; min-height: 102px; border: 1px solid #ddd7ca; border-radius: 3px; background: #fffdf8; padding: 11px 12px; color: var(--ink); font: 12px/1.6 Arial, sans-serif; }
 .activity-response textarea::placeholder { color: #a1a69d; }
+.activity-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+.day-two-journal { display: grid; gap: 18px; margin: 20px 0; border: 1px solid #e7dfd0; border-radius: 5px; background: linear-gradient(145deg, #fffdf8, #f8f4e9); padding: clamp(16px, 3vw, 24px); }
+.journal-heading { display: flex; align-items: center; gap: 11px; }
+.journal-icon { width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: #f4e8e3; color: #a25261; }
+.journal-heading h3 { margin: 0 0 3px; color: var(--ink); font: 400 18px/1.35 Georgia, serif; }
+.journal-heading p, .journal-help { margin: 0; color: #758078; font-size: 10px; line-height: 1.65; }
+.joy-fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
+.joy-fieldset legend { margin-bottom: 4px; color: #45584b; font: 500 12px/1.5 Georgia, serif; }
+.joy-help { margin: 0; }
+.joy-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
+.joy-slot { min-width: 0; display: flex; align-items: center; gap: 9px; border: 1px solid #e7e0d4; border-radius: 4px; background: rgba(255,255,255,.72); padding: 9px; }
+.joy-slot-number { width: 24px; height: 24px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: #edf2e9; color: #526c56; font: 10px Georgia, serif; }
+.joy-slot input, .journal-field input, .journal-field textarea { width: 100%; min-width: 0; border: 1px solid #e1dbcf; border-radius: 3px; background: #fffefa; padding: 10px 11px; color: var(--ink); font: 11px/1.55 Arial, sans-serif; }
+.joy-slot input { border: 0; background: transparent; padding: 4px 0; }
+.joy-slot input:focus-visible, .journal-field input:focus-visible, .journal-field textarea:focus-visible { outline: 2px solid #aa8351; outline-offset: 2px; }
+.joy-slot input::placeholder, .journal-field input::placeholder, .journal-field textarea::placeholder { color: #a1a69d; }
+.journal-suggestions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.journal-suggestions > span { margin-right: 3px; color: #879087; font-size: 9px; }
+.journal-suggestions button { min-height: 44px; border: 1px solid #e4dece; border-radius: 20px; background: #fffefa; padding: 0 10px; color: #627464; font-size: 9px; cursor: pointer; }
+.journal-suggestions button:hover:not(:disabled) { border-color: #b7c6ad; background: #eff4ea; }
+.journal-suggestions button:disabled { opacity: .5; cursor: not-allowed; }
+.journal-story-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.journal-field { min-width: 0; display: grid; gap: 7px; color: #526458; font-size: 10px; line-height: 1.55; }
+.journal-field textarea { min-height: 90px; resize: vertical; }
+.journal-field > span { display: flex; align-items: center; gap: 6px; }
+.journal-field small { color: #9aa198; font-size: 9px; }
+.journal-phrase { max-width: 560px; }
+.journal-save-row { flex-wrap: wrap; padding-top: 2px; }
+.journal-save-row .secondary-button { min-height: 40px; }
+.journal-limit { margin: -10px 0 0; color: #9a4e52; font-size: 10px; }
+.heart-pop-game, .memory-game, .rhythm-game, .route-game, .riddle-game, .bingo-game, .playlist-game { display: grid; gap: 10px; }
+.game-heading-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.game-heading-row h3 { margin: 3px 0 0; }
+.game-kicker { margin: 0; color: #9b7a4d; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.game-instructions { margin: 0; color: #758078; font-size: 10px; line-height: 1.7; }
+.game-timer { min-width: 48px; height: 48px; display: grid; place-items: center; align-content: center; border: 1px solid #e7d9cb; border-radius: 50%; background: #fbf0eb; color: #9d5360; font: 17px Georgia, serif; }
+.game-timer small { margin-top: -2px; font: 8px Arial, sans-serif; }
+.heart-balloon-field { position: relative; min-height: 278px; overflow: hidden; border: 1px solid #dce4d7; border-radius: 5px; background: radial-gradient(circle at 20% 17%, rgba(255,255,255,.95), transparent 23%), linear-gradient(145deg, #edf4ed, #e8eff1 55%, #f7eee5); }
+.heart-balloon { position: absolute; z-index: 1; width: 56px; height: 62px; display: grid; place-items: start center; border: 0; border-radius: 0; background: transparent; color: #b96270; padding: 3px; transform: translate(-50%, -50%); cursor: pointer; animation: balloon-float 1.7s ease-in-out infinite alternate; transition: color .15s ease; }
+.heart-balloon:hover:not(:disabled) { color: #963e55; }
+.heart-balloon:focus-visible, .memory-card:focus-visible, .rhythm-buttons button:focus-visible, .bingo-tile:focus-visible { outline: 3px solid #a77b32; outline-offset: 3px; }
+.heart-balloon:disabled { cursor: default; }
+.balloon-string { position: absolute; top: 32px; left: 50%; width: 1px; height: 24px; background: #b49b91; transform: rotate(5deg); transform-origin: top; }
+@keyframes balloon-float { from { margin-top: -3px; } to { margin-top: 7px; } }
+.balloon-start-overlay { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; background: rgba(248,250,246,.74); color: #526458; font: 15px Georgia, serif; text-align: center; }
+.balloon-start-overlay .secondary-button { min-height: 42px; }
+.game-score-row { display: flex; justify-content: space-between; gap: 10px; color: #778279; font-size: 9px; }
+.game-score-row strong { margin-left: 4px; color: #4d6253; font-weight: 700; }
+.memory-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; max-width: 410px; margin: 7px auto 0; }
+.memory-card { min-height: 68px; display: grid; place-items: center; border: 1px solid #ded8c9; border-radius: 4px; background: linear-gradient(145deg, #f5f0e5, #fffdf8); color: #927044; font: 22px Georgia, serif; cursor: pointer; transition: transform .16s ease, background .16s ease; }
+.memory-card:hover:not(:disabled) { transform: translateY(-2px); }
+.memory-card-open { border-color: #c8d5c5; background: #eff4ea; color: #5e785f; }
+.memory-card-matched { border-color: #d9c49e; background: #f6eddb; color: #a0783f; }
+.rhythm-pattern { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin: 4px 0; }
+.rhythm-pattern > span { width: 35px; height: 35px; display: grid; place-items: center; border: 1px solid #e5decf; border-radius: 50%; background: #faf8f2; color: #87734d; }
+.rhythm-pattern > .rhythm-beat-done { border-color: #bacbb5; background: #eaf2e7; color: #536e57; }
+.rhythm-status { min-height: 16px; margin: 0; color: #758078; font-size: 10px; text-align: center; }
+.rhythm-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rhythm-buttons button { min-height: 58px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; border: 1px solid #e4decf; border-radius: 4px; background: #fffdf8; color: #677965; font-size: 9px; cursor: pointer; }
+.rhythm-buttons button:hover { background: #edf3e9; }
+.game-route-summary { margin: 3px 0 0; color: #657665; font-size: 9px; line-height: 1.6; text-align: center; }
+.bingo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.bingo-tile { min-height: 62px; display: flex; justify-content: center; align-items: center; gap: 5px; border: 1px solid #e2ddcf; border-radius: 4px; background: #fffdf8; padding: 7px; color: #627165; font: 10px/1.4 Georgia, serif; text-align: center; cursor: pointer; transition: background .16s ease, border-color .16s ease; }
+.bingo-tile:hover:not(:disabled) { border-color: #b9c9b3; background: #f2f6ef; }
+.bingo-tile-selected { border-color: #9ab195; background: #eaf2e7; color: #405b45; }
+.bingo-tile:disabled { cursor: default; opacity: .72; }
+.bingo-count { margin: 0; color: #758078; font-size: 9px; text-align: center; }
 .response-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #91998f; font-size: 9px; }
 .photo-activity { display: grid; gap: 13px; }
 .love-album { display: grid; gap: 16px; }
@@ -736,4 +803,19 @@
   .owner-dashboard-heading { align-items: flex-start; }
   .owner-dashboard-count { min-width: 82px; padding: 10px; }
   .owner-response-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+  .joy-slots, .journal-story-grid { grid-template-columns: 1fr; }
+  .joy-slot { min-height: 54px; }
+  .journal-save-row { align-items: flex-start; }
+  .journal-save-row .secondary-button { width: 100%; justify-content: center; }
+  .heart-balloon-field { min-height: 250px; }
+  .memory-grid { gap: 6px; }
+  .memory-card { min-height: 62px; }
+  .bingo-grid { gap: 5px; }
+  .bingo-tile { min-height: 58px; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heart-balloon { animation: none; }
+  .memory-card, .rhythm-buttons button, .bingo-tile { transition: none; }
 }

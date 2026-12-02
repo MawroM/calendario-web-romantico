@@ -1,5 +1,5 @@
-import { PublicLoveCalendar } from '@/components/love-calendar'
+import { LoveCalendar } from '@/components/love-calendar'
 
 export default function Page() {
-  return <PublicLoveCalendar />
+  return <LoveCalendar requireAuth />
 }

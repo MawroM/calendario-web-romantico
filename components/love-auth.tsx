@@ -15,11 +15,13 @@ function friendlyAuthError(error: unknown) {
   if (issue.code === 'email_not_confirmed') return 'Confirma tu correo desde el mensaje que te enviamos y vuelve a entrar.'
   if (issue.code === 'over_email_send_rate_limit' || issue.status === 429) return 'Hubo demasiados intentos. Espera un momento y vuelve a probar.'
   if (issue.code === 'invalid_credentials') return 'El correo o la contraseña no coinciden.'
+  if (issue.code === 'invite_required') return 'Para crear una cuenta necesitas la invitación privada.'
   return 'No pudimos completar el acceso. Inténtalo de nuevo en un momento.'
 }
 
 export function LoveAuth({ onDemo, inviteCode }: { onDemo?: () => void; inviteCode?: string }) {
   const [mode, setMode] = useState<AuthMode>('signin')
+  const safeInviteCode = inviteCode && /^[a-f0-9]{32,128}$/i.test(inviteCode) ? inviteCode : null
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -44,9 +46,9 @@ export function LoveAuth({ onDemo, inviteCode }: { onDemo?: () => void; inviteCo
 
     try {
       if (mode === 'signup') {
+        if (!safeInviteCode) throw Object.assign(new Error('invite_required'), { code: 'invite_required' })
         const redirectUrl = new URL(process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`)
-        const safeInviteCode = inviteCode && /^[a-f0-9]{32,128}$/i.test(inviteCode) ? inviteCode : null
-        redirectUrl.searchParams.set('next', safeInviteCode ? `/login?invite=${safeInviteCode}` : '/login')
+        redirectUrl.searchParams.set('next', `/login?invite=${safeInviteCode}`)
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -59,9 +61,7 @@ export function LoveAuth({ onDemo, inviteCode }: { onDemo?: () => void; inviteCo
         if (data.session?.user) {
           await mutate('auth-user', data.session.user)
         } else {
-          setMessage(inviteCode
-            ? 'Te enviamos un enlace para confirmar tu correo. Después volverás a la invitación para entrar al calendario.'
-            : 'Te enviamos un enlace para confirmar tu correo. Cuando lo abras, podrás entrar a tu cuenta.')
+          setMessage('Te enviamos un enlace para confirmar tu correo. Después volverás a la invitación para entrar al calendario.')
         }
       } else {
         const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
@@ -84,11 +84,17 @@ export function LoveAuth({ onDemo, inviteCode }: { onDemo?: () => void; inviteCo
         <p className="eyebrow">UN PEQUEÑO UNIVERSO PARA DOS</p>
         <h1 id="auth-title">32 días más<br /><em>cerca de ti</em></h1>
         <p className="auth-lede">Una sorpresa cada día, aunque nos separen kilómetros.</p>
-        {inviteCode && <p className="auth-invite-note" role="note">Tu pareja te ha enviado una invitación. Inicia sesión con tu correo; si aún no tienes cuenta, elige «Crear cuenta» para unirte al calendario compartido.</p>}
-        <div className="auth-switch" role="tablist" aria-label="Acceso">
-          <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'is-active' : ''} onClick={() => { setMode('signin'); setError(null); setMessage(null) }}>Entrar</button>
-          <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'is-active' : ''} onClick={() => { setMode('signup'); setError(null); setMessage(null) }}>Crear cuenta</button>
-        </div>
+        {safeInviteCode ? (
+          <>
+            <p className="auth-invite-note" role="note">Tu pareja te ha enviado una invitación. Inicia sesión con tu correo o crea la cuenta para unirte al calendario compartido.</p>
+            <div className="auth-switch" role="tablist" aria-label="Acceso">
+              <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'is-active' : ''} onClick={() => { setMode('signin'); setError(null); setMessage(null) }}>Entrar</button>
+              <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'is-active' : ''} onClick={() => { setMode('signup'); setError(null); setMessage(null) }}>Crear cuenta</button>
+            </div>
+          </>
+        ) : (
+          <p className="auth-invite-note" role="note">Inicia sesión con una de las dos cuentas autorizadas. El registro solo está disponible mediante una invitación privada.</p>
+        )}
         <form className="auth-form" onSubmit={handleSubmit}>
           {mode === 'signup' && (
             <label className="love-field">

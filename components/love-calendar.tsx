@@ -95,11 +95,11 @@ function AuthenticatedCalendar({ user, adminOnly, requireAuth, inviteCode }: { u
   if (isLoading) return <LoadingScreen />
   if (error) return <MessageScreen title="No pudimos encontrar vuestro espacio" message="Vuelve a cargar la página. Tus recuerdos siguen protegidos." onRetry={() => void mutate(['love-space', user.id])} />
   if (!space && inviteCode) return <LoveSpaceSetup userId={user.id} displayName="" inviteCode={inviteCode} />
-  if (!space && (adminOnly || requireAuth)) return <LoveSpaceSetup userId={user.id} displayName={String(user.user_metadata?.display_name ?? '')} />
-  if (!space) return <GuestInviteScreen />
-  if (adminOnly && space.created_by !== user.id) return <OwnerAccessDenied />
-  const displayName = String(user.user_metadata?.display_name ?? '').trim() || (space.created_by === user.id ? 'Melissa' : 'Amor')
-  return <CalendarWorkspace adminOnly={adminOnly} userId={user.id} displayName={displayName} space={space} />
+  if (!space) return <NoMembershipAccess />
+  const isOwner = space.created_by === user.id
+  if (adminOnly && !isOwner) return <OwnerAccessDenied />
+  const displayName = String(user.user_metadata?.display_name ?? '').trim() || (isOwner ? 'Melissa' : 'Amor')
+  return <CalendarWorkspace adminOnly={adminOnly || (requireAuth && isOwner)} userId={user.id} displayName={displayName} space={space} />
 }
 
 function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicMode = false, publicData, userId, displayName, space, onExitDemo }: { demo?: boolean; guestMode?: boolean; adminOnly?: boolean; publicMode?: boolean; publicData?: SharedData; userId: string; displayName: string; space: LoveSpace; onExitDemo?: () => void }) {
@@ -445,6 +445,25 @@ function GuestInviteScreen({ error = false, onRetry }: { error?: boolean; onRetr
         <p className="setup-copy">{error ? 'Este enlace no es válido o fue reemplazado. Pídele a tu pareja que genere uno nuevo.' : 'Abre el enlace privado que te compartieron. Entrarás directamente, sin iniciar sesión ni crear una cuenta.'}</p>
         {error && onRetry && <button className="primary-button auth-submit" type="button" onClick={onRetry}>Volver a intentar <ArrowRight size={16} aria-hidden="true" /></button>}
         <p className="auth-private"><LockKeyhole size={13} aria-hidden="true" /> Tus respuestas y fotos se comparten solo en vuestro espacio.</p>
+      </section>
+    </main>
+  )
+}
+
+function NoMembershipAccess() {
+  async function changeAccount() {
+    await createClient().auth.signOut()
+    await mutate('auth-user', null, false)
+  }
+
+  return (
+    <main className="setup-scene">
+      <section className="setup-card">
+        <div className="setup-icon"><LockKeyhole aria-hidden="true" /></div>
+        <p className="eyebrow">CALENDARIO PRIVADO</p>
+        <h1>Esta cuenta<br /><em>no tiene acceso</em></h1>
+        <p className="setup-copy">El calendario está reservado para las dos cuentas autorizadas. Inicia sesión con una de ellas o pide al propietario una invitación privada.</p>
+        <button className="primary-button auth-submit" type="button" onClick={() => void changeAccount()}>Cambiar de cuenta <ArrowRight size={16} aria-hidden="true" /></button>
       </section>
     </main>
   )

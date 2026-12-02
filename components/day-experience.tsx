@@ -1,10 +1,13 @@
 'use client'
 
 import { FormEvent, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Copy, Download, ExternalLink, Flower2, Gift, Heart, ImagePlus, Leaf, Mail, Moon, Plane, Snowflake, Sparkles, Sun, Upload, X } from 'lucide-react'
+import { Check, Copy, Download, ExternalLink, Flower2, Gift, Heart, ImagePlus, Leaf, Mail, Moon, Plane, Snowflake, Sparkles, Sun, Upload, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { LoveDay } from '@/lib/love/calendar'
 import { LoveAlbum } from '@/components/love-album'
+import { DayTwoReflectionForm, parseDayTwoJournal, serializeDayTwoJournal } from '@/components/day-two-reflection'
+import type { DayTwoJournal } from '@/components/day-two-reflection'
+import { LoveMiniGames } from '@/components/love-mini-games'
 import type { LoveProgress } from '@/lib/love/types'
 import { createClient } from '@/lib/supabase/client'
 
@@ -67,8 +70,9 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
   const [photoPath, setPhotoPath] = useState(progress?.photo_path ?? '')
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
-  const [questionIndex, setQuestionIndex] = useState(0)
-  const [choices, setChoices] = useState<string[]>([])
+  const [dayTwoJournal, setDayTwoJournal] = useState(() => parseDayTwoJournal(progress?.answer))
+  const [dayTwoJournalSaved, setDayTwoJournalSaved] = useState(Boolean(progress?.answer))
+  const [gameWon, setGameWon] = useState(Boolean(progress?.completed_at))
   const [giftRevealed, setGiftRevealed] = useState(false)
   const [randomizingGift, setRandomizingGift] = useState(false)
   const [gameCodeRevealed, setGameCodeRevealed] = useState(false)
@@ -90,17 +94,30 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
 
   async function saveText(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault()
+    const answerToSave = day.day === 2 ? serializeDayTwoJournal(dayTwoJournal) : answer.trim()
+    if (answerToSave.length > 2000) {
+      setFeedback('Reduce un poco el texto para poder guardarlo en vuestro espacio.')
+      return
+    }
     setBusy(true)
     setFeedback(null)
     try {
-      await onSave(day.day, answer.trim(), photoPath || undefined)
+      await onSave(day.day, answerToSave, photoPath || undefined)
+      setAnswer(answerToSave)
       setSaved(true)
-      setFeedback('Tu recuerdo quedó guardado en vuestro espacio.')
+      if (day.day === 2) setDayTwoJournalSaved(true)
+      setFeedback(day.day === 2 ? 'Tu diario quedó guardado en vuestro espacio.' : 'Tu recuerdo quedó guardado en vuestro espacio.')
     } catch {
       setFeedback('No pudimos guardar esto ahora. Vuelve a probar en un momento.')
     } finally {
       setBusy(false)
     }
+  }
+
+  function updateDayTwoJournal(value: DayTwoJournal) {
+    setDayTwoJournal(value)
+    setDayTwoJournalSaved(false)
+    setSaved(false)
   }
 
   async function uploadPhoto(event: React.ChangeEvent<HTMLInputElement>) {
@@ -214,18 +231,12 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
     }
   }
 
-  function answerQuestion(choice: string) {
-    const next = [...choices, choice]
-    setChoices(next)
-    if (questionIndex < (day.questions?.length ?? 0) - 1) setQuestionIndex(questionIndex + 1)
-  }
-
   const isLetter = day.kind === 'letter' || day.kind === 'birthday'
-  const questionsDone = Boolean(day.questions?.length && choices.length === day.questions.length)
   const alreadyComplete = Boolean(progress?.completed_at)
   const photoRequired = day.kind === 'photo'
   const requiresGiftReveal = day.kind === 'birthday' || day.day === 25
-  const canComplete = day.kind === 'game' ? questionsDone : photoRequired ? Boolean(photoPath) && (!requiresGiftReveal || giftRevealed) : day.day === 3 ? gameCodeRevealed : requiresGiftReveal ? giftRevealed : true
+  const hasThreeJoys = dayTwoJournal.joys.every((joy) => Boolean(joy.trim()))
+  const canComplete = day.kind === 'game' ? gameWon : day.day === 2 ? gameWon && hasThreeJoys && dayTwoJournalSaved : photoRequired ? Boolean(photoPath) && (!requiresGiftReveal || giftRevealed) : day.day === 3 ? gameCodeRevealed : requiresGiftReveal ? giftRevealed : true
   const letterTheme = letterDesigns[day.day]?.theme ?? 'classic'
   const LetterMotif = letterMotifs[letterTheme] ?? Heart
   const dialogTheme = ({ 3: 'gold', 24: 'christmas', 25: 'gold', 31: 'midnight', 32: 'newyear' } as Record<number, string>)[day.day]
@@ -311,8 +322,10 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
           {day.kind === 'activity' && (publicMode ? (
             <div className="activity-response">
               <p>{day.prompt}</p>
-              <p>{progress?.answer || 'Todavía no hay una respuesta compartida.'}</p>
+              <p className="activity-answer">{progress?.answer || 'Todavía no hay una respuesta compartida.'}</p>
             </div>
+          ) : day.day === 2 ? (
+            <DayTwoReflectionForm value={dayTwoJournal} saved={dayTwoJournalSaved} busy={busy} onChange={updateDayTwoJournal} onSave={saveText} />
           ) : (
             <form className="activity-response" onSubmit={saveText}>
               <label htmlFor="day-answer">{day.prompt}</label>
@@ -340,27 +353,18 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
             </div>
           )}
 
-          {day.kind === 'game' && day.questions && (
-            <div className="mini-game">
-              {!questionsDone ? (
-                <>
-                  <div className="game-progress"><span>Pregunta {questionIndex + 1} de {day.questions.length}</span><div className="game-progress-track"><span style={{ width: `${((questionIndex + 1) / day.questions.length) * 100}%` }} /></div></div>
-                  <h3>{day.questions[questionIndex].prompt}</h3>
-                  <div className="game-choices">{day.questions[questionIndex].choices.map((choice) => <button type="button" key={choice} onClick={() => answerQuestion(choice)}>{choice}<ArrowRight size={15} aria-hidden="true" /></button>)}</div>
-                </>
-              ) : (
-                <div className="game-finished"><div className="game-check"><Check size={20} aria-hidden="true" /></div><h3>¡Lo hiciste a tu manera!</h3><p>{day.reveal ?? 'No hay respuestas perfectas: lo bonito es guardar un poquito de lo que piensas.'}</p><div className="chosen-answers">{choices.map((choice, index) => <span key={`${choice}-${index}`}>{choice}</span>)}</div></div>
-              )}
-            </div>
+          {!publicMode && (day.kind === 'game' || day.day === 2) && (
+            <LoveMiniGames day={day.day} initiallyComplete={alreadyComplete} onWin={() => setGameWon(true)} />
           )}
 
-          {feedback && <p className={`form-feedback ${feedback.startsWith('Misión') || feedback.startsWith('Postal') || feedback.startsWith('Tu recuerdo') ? 'form-success' : 'form-error'}`} role="status">{feedback}</p>}
+          {feedback && <p className={`form-feedback ${feedback.startsWith('Misión') || feedback.startsWith('Postal') || feedback.startsWith('Tu recuerdo') || feedback.startsWith('Tu diario') ? 'form-success' : 'form-error'}`} role="status">{feedback}</p>}
           {publicMode ? (
             alreadyComplete && <div className="day-actions no-print"><div className="completed-pill"><Check size={15} aria-hidden="true" /> Regalo guardado en tus recuerdos</div></div>
           ) : (
             <div className="day-actions no-print">
               {alreadyComplete ? <div className="completed-pill"><Check size={15} aria-hidden="true" /> Regalo guardado en tus recuerdos</div> : <button type="button" className="primary-button" onClick={complete} disabled={busy || !canComplete}>{busy ? 'Guardando…' : day.kind === 'letter' || day.kind === 'birthday' ? 'Guardar en mis recuerdos' : 'Marcar misión como cumplida'}<Sparkles size={16} aria-hidden="true" /></button>}
-              {day.kind === 'game' && !questionsDone && <span className="action-hint">Completa las {day.questions?.length ?? 0} preguntas para recibir tu copo.</span>}
+              {day.kind === 'game' && !gameWon && <span className="action-hint">Supera el minijuego para desbloquear tu copo.</span>}
+              {day.day === 2 && !alreadyComplete && !canComplete && <span className="action-hint">Guarda tus tres alegrías y supera el juego para recibir tu copo.</span>}
               {photoRequired && !photoPath && <span className="action-hint">Sube una foto para guardar esta postal.</span>}
               {requiresGiftReveal && !giftRevealed && <span className="action-hint">{day.day === 25 ? 'Abre primero tu regalo de Navidad.' : 'Abre primero tu sorpresa dorada.'}</span>}
               {day.day === 3 && giftRevealed && !gameCodeRevealed && <span className="action-hint">Desvela el código para guardar este regalo en tus recuerdos.</span>}
