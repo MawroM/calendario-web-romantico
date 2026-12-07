@@ -175,7 +175,11 @@
 :root { --pine: #1f4034; --pine-deep: #163229; --pine-soft: #4e695c; --wine: #92464d; --wine-deep: #713940; --gold: #c29b54; --gold-light: #e5d3a4; --paper: #fbf8f1; --paper-deep: #eee7d8; --ink: #26382f; --muted-ink: #718076; --line: #e4ddcf; }
 
 .calendar-app { min-height: 100vh; padding: 0 28px; background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.75), transparent 460px), #f5f0e6; transition: background-color .35s ease, color .35s ease; }
-.calendar-app[data-season="christmas"] { --pine: #28543a; --pine-deep: #1d422d; --pine-soft: #52745c; --wine: #a52e3a; --wine-deep: #76242e; --gold: #b28b49; --paper: #f7f8f2; --paper-deep: #e9eee5; --ink: #294334; --muted-ink: #687d6d; --line: #d9e2d5; background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.9), transparent 480px), #eaf0e8; }
+.calendar-app[data-season="christmas"] { --pine: #244b38; --pine-deep: #173a2b; --pine-soft: #52745f; --wine: #a83c46; --wine-deep: #762a33; --gold: #b99455; --gold-light: #e7d6ad; --paper: #f8f6ee; --paper-deep: #e9eee5; --ink: #2c3b32; --muted-ink: #697a6c; --line: #d9e1d4; background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.94), transparent 480px), #e9efe7; }
+.calendar-app[data-season="christmas"] .brand-mark { border-color: rgba(168,60,70,.38); }
+.calendar-app[data-season="christmas"] .nav-count { background: rgba(168,60,70,.1); }
+.calendar-app[data-season="christmas"] .gift-tile-christmas { --gift-color: #a83c46; --gift-color-shadow: #702a33; border-color: #bdcfba; background: #f3f6ed; }
+.calendar-app[data-season="christmas"] .gift-tile-christmas .gift-tile-top { color: #244b38; }
 .calendar-app[data-season="newyear"] { --pine: #293c60; --pine-deep: #1d2b49; --pine-soft: #536888; --wine: #287b70; --wine-deep: #18554e; --gold: #b28b49; --paper: #f5f7fb; --paper-deep: #e8edf6; --ink: #303e5b; --muted-ink: #6b7890; --line: #d8dfeb; background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.92), transparent 480px), #edf1f8; }
 .calendar-app[data-season="christmas"] .hero-panel { background: #28543a; }
 .calendar-app[data-season="newyear"] .hero-panel { background: #293c60; }
