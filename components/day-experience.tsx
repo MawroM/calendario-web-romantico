@@ -95,6 +95,23 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
     return () => { if (dialog.open) dialog.close() }
   }, [])
 
+  async function saveGameAnswer(value: string) {
+    setBusy(true)
+    setFeedback(null)
+    try {
+      await onSave(day.day, value)
+      setAnswer(value)
+      setSaved(true)
+      setFeedback('Tu respuesta quedó guardada en vuestro espacio.')
+      return true
+    } catch {
+      setFeedback('No pudimos guardar tu respuesta. Vuelve a intentarlo.')
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function chooseSong(trackId: string) {
     setBusy(true)
     setFeedback(null)
@@ -379,7 +396,7 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
           )}
 
           {!publicMode && (day.kind === 'game' || day.day === 2) && !isSpotifyChoice && (
-            <LoveMiniGames day={day.day} initiallyComplete={alreadyComplete} onWin={() => setGameWon(true)} />
+            <LoveMiniGames day={day.day} initiallyComplete={alreadyComplete} onWin={() => setGameWon(true)} onAnswer={saveGameAnswer} />
           )}
 
           {feedback && <p className={`form-feedback ${feedback.startsWith('Misión') || feedback.startsWith('Postal') || feedback.startsWith('Tu recuerdo') || feedback.startsWith('Tu diario') || feedback.startsWith('Tu elección') ? 'form-success' : 'form-error'}`} role="status">{feedback}</p>}

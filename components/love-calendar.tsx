@@ -7,6 +7,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, Copy, Gift, Hear
 import { LoveAuth } from '@/components/love-auth'
 import { LoveSpaceSetup } from '@/components/love-space-setup'
 import { DayExperience } from '@/components/day-experience'
+import { SeasonalEffects } from '@/components/seasonal-effects'
 import { TravelPostcardUploader } from '@/components/travel-postcard-uploader'
 import { OwnerDashboard, PostcardActions } from '@/components/owner-dashboard'
 import { createClient } from '@/lib/supabase/client'
@@ -14,6 +15,17 @@ import { formatCountdown, getUnlockDate, loveDays, type LoveDay } from '@/lib/lo
 import type { LoveProgress, LoveSpace, LoveTravelPostcard } from '@/lib/love/types'
 
 type View = 'admin' | 'calendar' | 'postcards'
+type SeasonalEffect = 'snow' | 'fireworks' | null
+
+function getSeasonalEffect(timestamp: number | null): SeasonalEffect {
+  if (timestamp === null) return null
+  const date = new Date(timestamp)
+  const month = date.getMonth()
+  const day = date.getDate()
+  if (month === 11 && (day === 24 || day === 25)) return 'snow'
+  if ((month === 11 && day === 31) || (month === 0 && day === 1)) return 'fireworks'
+  return null
+}
 type SharedData = { progress: LoveProgress[]; rewards: { user_id: string; snowflakes: number }[]; travelPostcards: LoveTravelPostcard[] }
 type PublicCalendarPayload = { userId: string; displayName: string; space: LoveSpace; sharedData: SharedData }
 
@@ -396,6 +408,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
       <footer className="calendar-footer"><span><Heart size={13} fill="currentColor" aria-hidden="true" /> Hecho para ti, desde lejos.</span><span>Diciembre 2026 · Enero 2027</span></footer>
 
       {selectedDay && <DayExperience key={selectedDay.day} day={selectedDay} spaceId={space.id} userId={userId} demo={demo} guestMode={guestMode} publicMode={publicMode} progress={progress.find((item) => item.day_index === selectedDay.day && item.user_id === userId)} onClose={closeGift} onSave={saveProgress} onComplete={completeDay} />}
+      <SeasonalEffects effect={getSeasonalEffect(now)} />
     </main>
   )
 }

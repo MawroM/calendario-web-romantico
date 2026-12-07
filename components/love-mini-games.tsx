@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Coffee, Flower2, Heart, Leaf, MapPin, Moon, Music2, RefreshCw, Snowflake, Sparkles, Star, Sun, Wind } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 type Props = {
   day: number
   initiallyComplete?: boolean
   onWin: () => void
+  onAnswer: (answer: string) => Promise<boolean>
 }
 
 type Balloon = { id: number; x: number; y: number }
@@ -39,9 +41,21 @@ const rhythmIcons: { name: string; Icon: LucideIcon }[] = [
 const rhythmPattern = [0, 2, 1, 3, 2]
 
 const routeSteps = [
-  { title: 'Elige una primera parada', options: ['Un paseo sin rumbo', 'Una cafetería acogedora', 'Un rincón con flores'] },
-  { title: 'Añade algo para compartir', options: ['Una canción', 'Algo rico', 'Una foto del camino'] },
-  { title: 'Escoge cómo termina', options: ['Ver el atardecer', 'Pasear entre luces', 'Un rato de calma'] },
+  { title: 'Elige una primera parada', options: [
+    { label: 'Un paseo sin rumbo', image: '/images/escapada/paseo.webp' },
+    { label: 'Una cafetería acogedora', image: '/images/escapada/cafeteria.webp' },
+    { label: 'Un rincón con flores', image: '/images/escapada/flores.webp' },
+  ] },
+  { title: 'Añade algo para compartir', options: [
+    { label: 'Una canción', image: '/images/escapada/cancion.webp' },
+    { label: 'Algo rico', image: '/images/escapada/merienda.webp' },
+    { label: 'Una foto del camino', image: '/images/escapada/postal.webp' },
+  ] },
+  { title: 'Escoge cómo termina', options: [
+    { label: 'Ver el atardecer', image: '/images/escapada/atardecer.webp' },
+    { label: 'Pasear entre luces', image: '/images/escapada/luces.webp' },
+    { label: 'Un rato de calma', image: '/images/escapada/calma.webp' },
+  ] },
 ]
 
 const bingoTiles = [
@@ -56,7 +70,7 @@ const playlistSteps = [
   { title: '¿Cómo la guardarías?', options: ['En una playlist', 'En una nota', 'En la memoria'] },
 ]
 
-export function LoveMiniGames({ day, initiallyComplete = false, onWin }: Props) {
+export function LoveMiniGames({ day, initiallyComplete = false, onWin, onAnswer }: Props) {
   const [won, setWon] = useState(initiallyComplete)
   const wonRef = useRef(initiallyComplete)
 
@@ -88,7 +102,7 @@ export function LoveMiniGames({ day, initiallyComplete = false, onWin }: Props) 
           {day === 6 && <MemoryMatchGame onWin={finishGame} />}
           {day === 13 && <RhythmGame onWin={finishGame} />}
           {day === 17 && <RouteGame onWin={finishGame} />}
-          {day === 21 && <RiddleGame onWin={finishGame} />}
+          {day === 21 && <RiddleGame onAnswer={onAnswer} onWin={finishGame} />}
           {day === 26 && <BingoGame onWin={finishGame} />}
           {day === 28 && <PlaylistGame onWin={finishGame} />}
           {![2, 6, 13, 17, 21, 26, 28].includes(day) && <FallbackGame onWin={finishGame} />}
@@ -302,26 +316,35 @@ function RouteGame({ onWin }: { onWin: () => void }) {
       <p className="game-instructions">Construye un paseo bonito, eligiendo una parada en cada etapa.</p>
       <div className="game-progress"><span>Parada {step + 1} de {routeSteps.length}</span><div className="game-progress-track"><span style={{ width: `${(step / routeSteps.length) * 100}%` }} /></div></div>
       <div className="game-choices route-choices">
-        {routeSteps[step].options.map((option) => <button type="button" key={option} onClick={() => chooseStop(option)}><MapPin size={15} aria-hidden="true" />{option}</button>)}
+        {routeSteps[step].options.map((option) => <button className="route-choice" type="button" key={option.label} onClick={() => chooseStop(option.label)}><img src={option.image} alt="" loading="lazy" /><span><MapPin size={15} aria-hidden="true" />{option.label}</span></button>)}
       </div>
       {route.length > 0 && <p className="game-route-summary" aria-live="polite">Tu ruta: {route.join(' · ')}</p>}
     </div>
   )
 }
 
-function RiddleGame({ onWin }: { onWin: () => void }) {
-  const [message, setMessage] = useState('Elige la respuesta que llevarías en el bolsillo.')
+function RiddleGame({ onAnswer, onWin }: { onAnswer: (answer: string) => Promise<boolean>; onWin: () => void }) {
+  const [selectedAnswer, setSelectedAnswer] = useState('')
+  const [message, setMessage] = useState('Elige una sola respuesta y compruébala.')
   const [solved, setSolved] = useState(false)
+  const [checking, setChecking] = useState(false)
 
-  function answer(value: string) {
-    if (solved) return
-    if (value === 'Una foto') {
-      setSolved(true)
-      setMessage('¡Sí! Una foto puede cruzar kilómetros sin moverse de tu bolsillo.')
-      onWin()
+  async function checkAnswer() {
+    if (!selectedAnswer || solved || checking) return
+    if (selectedAnswer !== 'Una foto') {
+      setMessage('Esa también cruza kilómetros de otra manera. Prueba con otra respuesta.')
       return
     }
-    setMessage('Esa también cruza kilómetros de otra manera. Prueba con otra respuesta.')
+    setChecking(true)
+    const saved = await onAnswer(selectedAnswer)
+    setChecking(false)
+    if (!saved) {
+      setMessage('No pudimos guardar la respuesta. Comprueba la conexión y vuelve a intentarlo.')
+      return
+    }
+    setSolved(true)
+    setMessage('¡Sí! Una foto puede cruzar kilómetros sin moverse de tu bolsillo. Tu respuesta quedó guardada.')
+    onWin()
   }
 
   return (
@@ -329,9 +352,10 @@ function RiddleGame({ onWin }: { onWin: () => void }) {
       <p className="game-kicker">DÍA 21 · ADIVINANZA DE VIAJE</p>
       <h3>¿Qué puede cruzar kilómetros sin moverse de tu bolsillo?</h3>
       <p className="game-instructions" aria-live="polite">{message}</p>
-      <div className="game-choices">
-        {['Una canción', 'Una foto', 'Un recuerdo'].map((choice) => <button type="button" key={choice} onClick={() => answer(choice)} disabled={solved}><Sparkles size={15} aria-hidden="true" />{choice}</button>)}
-      </div>
+      <ToggleGroup className="riddle-choice-group" value={selectedAnswer ? [selectedAnswer] : []} onValueChange={(value) => setSelectedAnswer(value[0] ?? '')} aria-label="Selecciona una respuesta">
+        {['Una canción', 'Una foto', 'Un recuerdo'].map((choice) => <ToggleGroupItem className="riddle-choice" variant="outline" key={choice} value={choice} disabled={solved || checking}>{choice}</ToggleGroupItem>)}
+      </ToggleGroup>
+      <button type="button" className="secondary-button" onClick={() => void checkAnswer()} disabled={!selectedAnswer || solved || checking}>{checking ? 'Guardando respuesta…' : solved ? 'Respuesta correcta' : 'Comprobar respuesta'}</button>
     </div>
   )
 }

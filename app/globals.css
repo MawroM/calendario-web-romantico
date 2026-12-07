@@ -657,6 +657,18 @@
 .game-choices button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; border: 1px solid #e6e0d5; border-radius: 3px; background: #faf8f2; color: #4d6253; padding: 0 13px; text-align: left; font-size: 11px; cursor: pointer; transition: border-color .16s ease, background .16s ease; }
 .game-choices button:hover { border-color: #adbdac; background: #eff4ed; }
 .game-choices button svg { color: #9e7b45; }
+.route-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.route-choices .route-choice { display: grid; grid-template-rows: auto 1fr; gap: 0; overflow: hidden; border-radius: 4px; padding: 0; text-align: left; }
+.route-choice img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.route-choice span { display: flex; align-items: flex-start; gap: 7px; padding: 9px 10px; line-height: 1.45; }
+.route-choice span svg { flex: 0 0 auto; margin-top: 1px; }
+.route-choices .route-choice:hover { transform: translateY(-2px); }
+.riddle-choice-group { display: grid !important; width: 100%; gap: 8px !important; }
+.riddle-choice { width: 100%; min-height: 44px; justify-content: flex-start; border: 1px solid #e6e0d5; border-radius: 3px; background: #faf8f2; color: #4d6253; padding: 0 13px; text-align: left; font-size: 11px; }
+.riddle-choice[aria-pressed="true"] { border-color: #9ab195; background: #eaf2e7; color: #405b45; }
+.riddle-choice:hover:not(:disabled) { border-color: #adbdac; background: #eff4ed; }
+.riddle-choice:focus-visible { outline: 3px solid #a77b32; outline-offset: 3px; }
+.seasonal-effects { position: fixed; z-index: 20; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .game-finished { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .game-check { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 50%; background: #e8f0e4; color: var(--pine); }
 .game-finished h3 { margin: 13px 0 5px; }
@@ -694,6 +706,8 @@
   .hero-copy h1 { margin-top: 15px; font-size: clamp(37px, 10vw, 48px); }
   .hero-description { max-width: 100%; font-size: 12px; }
   .hero-link { margin-top: 17px; }
+  .route-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .route-choice span { padding: 8px; }
   .hero-art { position: absolute; right: -12px; bottom: 24px; width: 205px; height: 175px; opacity: .37; transform: scale(.72); transform-origin: bottom right; }
   .hero-art-caption { display: none; }
   .hero-bottom-note { left: 24px; bottom: 16px; max-width: calc(100% - 48px); font-size: 8px; }
