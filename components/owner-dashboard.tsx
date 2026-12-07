@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Check, Download, Heart, MessageCircle, Sparkles, Trash2, X } from 'lucide-react'
 import { loveDays } from '@/lib/love/calendar'
+import { getSpotifyChoice, getSpotifyEmbedUrl, getSpotifyTrackUrl } from '@/lib/love/songs'
 import { createClient } from '@/lib/supabase/client'
 import type { LoveProgress, LoveTravelPostcard } from '@/lib/love/types'
 
@@ -45,12 +46,19 @@ export function OwnerDashboard({ responses, travelPostcards, loading, ownerName,
         <div className="owner-response-list">
           {responses.map((item) => {
             const day = loveDays.find((entry) => entry.day === item.day_index)
+            const selectedSong = getSpotifyChoice(item.answer, item.day_index)
             return (
               <article className="owner-response-card" key={`day-${item.day_index}`}>
                 <div className="owner-response-meta"><span>DÍA {String(item.day_index).padStart(2, '0')} · {day?.date ?? ''}</span><span className={item.owner_seen_at ? 'owner-seen-badge' : 'owner-unseen-badge'}>{item.owner_seen_at ? <><Check size={12} aria-hidden="true" /> Ya lo vi</> : 'Por revisar'}</span></div>
                 <h2>{day?.title ?? 'Un recuerdo del calendario'}</h2>
                 {item.photo_url && <img className="owner-response-image" src={item.photo_url} alt={`Foto compartida en el día ${item.day_index}`} loading="lazy" />}
-                {item.answer && <p className="owner-response-text">{item.answer}</p>}
+                {selectedSong ? (
+                  <div className="owner-song-choice">
+                    <p>Eligió <strong>{selectedSong.label}</strong> de la playlist LOVE.</p>
+                    <iframe className="spotify-song-embed" src={getSpotifyEmbedUrl(selectedSong.id)} title={`Preview de Spotify de ${selectedSong.label}`} loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
+                    <a className="spotify-song-link" href={getSpotifyTrackUrl(selectedSong.id)} target="_blank" rel="noopener noreferrer">Abrir en Spotify</a>
+                  </div>
+                ) : item.answer && <p className="owner-response-text">{item.answer}</p>}
               </article>
             )
           })}

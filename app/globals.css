@@ -520,6 +520,30 @@
 .activity-response textarea { width: 100%; resize: vertical; min-height: 102px; border: 1px solid #ddd7ca; border-radius: 3px; background: #fffdf8; padding: 11px 12px; color: var(--ink); font: 12px/1.6 Arial, sans-serif; }
 .activity-response textarea::placeholder { color: #a1a69d; }
 .activity-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+.spotify-choice { display: grid; gap: 14px; margin: 20px 0; }
+.spotify-choice-heading { display: flex; align-items: flex-start; gap: 10px; }
+.spotify-choice-icon { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; background: var(--pine); color: var(--paper); }
+.spotify-choice-heading h3 { margin: 0 0 3px; color: var(--ink); font: 400 17px/1.35 Georgia, 'Times New Roman', serif; }
+.spotify-choice-heading p { margin: 0; color: #647268; font-size: 10px; line-height: 1.6; }
+.spotify-song-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.spotify-song-card { min-width: 0; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); padding: 9px; }
+.spotify-song-card-selected { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine); }
+.spotify-song-card-heading { min-height: 20px; display: flex; align-items: center; justify-content: space-between; gap: 5px; color: var(--ink); font-size: 10px; font-weight: 700; }
+.spotify-song-selected-label { display: inline-flex; align-items: center; gap: 3px; color: var(--pine); font-size: 9px; font-weight: 600; }
+.spotify-song-embed { display: block; width: 100%; height: 152px; border: 0; border-radius: 3px; background: var(--background); }
+.spotify-song-link { align-self: flex-start; color: var(--pine); font-size: 10px; font-weight: 600; text-underline-offset: 3px; }
+.spotify-song-select { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--pine); border-radius: 3px; background: var(--paper); padding: 7px; color: var(--pine); font-size: 10px; font-weight: 600; cursor: pointer; }
+.spotify-song-select:hover:not(:disabled) { background: var(--pine); color: var(--paper); }
+.spotify-song-select:disabled { cursor: default; opacity: .75; }
+.spotify-choice-confirmation, .spotify-choice-readonly { margin: 0; color: var(--pine); font-size: 10px; line-height: 1.6; }
+.owner-song-choice { display: grid; gap: 8px; margin-top: 10px; }
+.owner-song-choice p { margin: 0; color: #556258; font-size: 12px; line-height: 1.7; }
+.owner-song-choice .spotify-song-embed { max-width: 420px; }
+@media (max-width: 620px) {
+  .spotify-song-grid { grid-template-columns: 1fr; }
+  .spotify-song-card { padding: 12px; }
+  .spotify-song-embed { height: 152px; }
+}
 .day-two-journal { display: grid; gap: 18px; margin: 20px 0; border: 1px solid #e7dfd0; border-radius: 5px; background: linear-gradient(145deg, #fffdf8, #f8f4e9); padding: clamp(16px, 3vw, 24px); }
 .journal-heading { display: flex; align-items: center; gap: 11px; }
 .journal-icon { width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: #f4e8e3; color: #a25261; }

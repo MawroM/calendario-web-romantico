@@ -8,6 +8,8 @@ import { LoveAlbum } from '@/components/love-album'
 import { DayTwoReflectionForm, parseDayTwoJournal, serializeDayTwoJournal } from '@/components/day-two-reflection'
 import type { DayTwoJournal } from '@/components/day-two-reflection'
 import { LoveMiniGames } from '@/components/love-mini-games'
+import { SpotifySongPicker } from '@/components/spotify-song-picker'
+import { encodeSpotifyChoice, getSpotifyChoice } from '@/lib/love/songs'
 import type { LoveProgress } from '@/lib/love/types'
 import { createClient } from '@/lib/supabase/client'
 
@@ -67,6 +69,7 @@ function renderLetterParagraph(text: string, focus: string) {
 export function DayExperience({ day, spaceId, userId, progress, demo = false, guestMode = false, publicMode = false, onClose, onSave, onComplete }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [answer, setAnswer] = useState(progress?.answer ?? '')
+  const [selectedSongId, setSelectedSongId] = useState(() => getSpotifyChoice(progress?.answer, day.day)?.id ?? null)
   const [photoPath, setPhotoPath] = useState(progress?.photo_path ?? '')
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
@@ -91,6 +94,23 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
     if (!dialog.open) dialog.showModal()
     return () => { if (dialog.open) dialog.close() }
   }, [])
+
+  async function chooseSong(trackId: string) {
+    setBusy(true)
+    setFeedback(null)
+    try {
+      const choice = encodeSpotifyChoice(trackId)
+      await onSave(day.day, choice)
+      setAnswer(choice)
+      setSelectedSongId(trackId)
+      setSaved(true)
+      setFeedback('Tu elección quedó guardada en vuestro espacio.')
+    } catch {
+      setFeedback('No pudimos guardar tu elección. Vuelve a probar en un momento.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function saveText(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault()
@@ -234,9 +254,10 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
   const isLetter = day.kind === 'letter' || day.kind === 'birthday'
   const alreadyComplete = Boolean(progress?.completed_at)
   const photoRequired = day.kind === 'photo'
+  const isSpotifyChoice = day.day === 13 || day.day === 28
   const requiresGiftReveal = day.kind === 'birthday' || day.day === 25
   const hasThreeJoys = dayTwoJournal.joys.every((joy) => Boolean(joy.trim()))
-  const canComplete = day.kind === 'game' ? gameWon : day.day === 2 ? gameWon && hasThreeJoys && dayTwoJournalSaved : photoRequired ? Boolean(photoPath) && (!requiresGiftReveal || giftRevealed) : day.day === 3 ? gameCodeRevealed : requiresGiftReveal ? giftRevealed : true
+  const canComplete = day.kind === 'game' ? isSpotifyChoice ? Boolean(selectedSongId) : gameWon : day.day === 2 ? gameWon && hasThreeJoys && dayTwoJournalSaved : photoRequired ? Boolean(photoPath) && (!requiresGiftReveal || giftRevealed) : day.day === 3 ? gameCodeRevealed : requiresGiftReveal ? giftRevealed : true
   const letterTheme = letterDesigns[day.day]?.theme ?? 'classic'
   const LetterMotif = letterMotifs[letterTheme] ?? Heart
   const dialogTheme = ({ 3: 'gold', 24: 'christmas', 25: 'gold', 31: 'midnight', 32: 'newyear' } as Record<number, string>)[day.day]
@@ -353,17 +374,21 @@ export function DayExperience({ day, spaceId, userId, progress, demo = false, gu
             </div>
           )}
 
-          {!publicMode && (day.kind === 'game' || day.day === 2) && (
+          {isSpotifyChoice && (
+            <SpotifySongPicker day={day.day} selectedTrackId={selectedSongId} disabled={busy} readOnly={publicMode} onChoose={chooseSong} />
+          )}
+
+          {!publicMode && (day.kind === 'game' || day.day === 2) && !isSpotifyChoice && (
             <LoveMiniGames day={day.day} initiallyComplete={alreadyComplete} onWin={() => setGameWon(true)} />
           )}
 
-          {feedback && <p className={`form-feedback ${feedback.startsWith('Misión') || feedback.startsWith('Postal') || feedback.startsWith('Tu recuerdo') || feedback.startsWith('Tu diario') ? 'form-success' : 'form-error'}`} role="status">{feedback}</p>}
+          {feedback && <p className={`form-feedback ${feedback.startsWith('Misión') || feedback.startsWith('Postal') || feedback.startsWith('Tu recuerdo') || feedback.startsWith('Tu diario') || feedback.startsWith('Tu elección') ? 'form-success' : 'form-error'}`} role="status">{feedback}</p>}
           {publicMode ? (
             alreadyComplete && <div className="day-actions no-print"><div className="completed-pill"><Check size={15} aria-hidden="true" /> Regalo guardado en tus recuerdos</div></div>
           ) : (
             <div className="day-actions no-print">
               {alreadyComplete ? <div className="completed-pill"><Check size={15} aria-hidden="true" /> Regalo guardado en tus recuerdos</div> : <button type="button" className="primary-button" onClick={complete} disabled={busy || !canComplete}>{busy ? 'Guardando…' : day.kind === 'letter' || day.kind === 'birthday' ? 'Guardar en mis recuerdos' : 'Marcar misión como cumplida'}<Sparkles size={16} aria-hidden="true" /></button>}
-              {day.kind === 'game' && !gameWon && <span className="action-hint">Supera el minijuego para desbloquear tu copo.</span>}
+              {day.kind === 'game' && (isSpotifyChoice ? !selectedSongId : !gameWon) && <span className="action-hint">{isSpotifyChoice ? 'Elige una canción para guardar este regalo.' : 'Supera el minijuego para desbloquear tu copo.'}</span>}
               {day.day === 2 && !alreadyComplete && !canComplete && <span className="action-hint">Guarda tus tres alegrías y supera el juego para recibir tu copo.</span>}
               {photoRequired && !photoPath && <span className="action-hint">Sube una foto para guardar esta postal.</span>}
               {requiresGiftReveal && !giftRevealed && <span className="action-hint">{day.day === 25 ? 'Abre primero tu regalo de Navidad.' : 'Abre primero tu sorpresa dorada.'}</span>}
