@@ -15,15 +15,16 @@ import { formatCountdown, getUnlockDate, loveDays, type LoveDay } from '@/lib/lo
 import type { LoveProgress, LoveSpace, LoveTravelPostcard } from '@/lib/love/types'
 
 type View = 'admin' | 'calendar' | 'postcards'
-type SeasonalEffect = 'snow' | 'fireworks' | null
+type SeasonalEffect = 'christmas' | 'newyear' | null
+type SeasonalPreview = 'auto' | 'christmas' | 'newyear'
 
 function getSeasonalEffect(timestamp: number | null): SeasonalEffect {
   if (timestamp === null) return null
   const date = new Date(timestamp)
   const month = date.getMonth()
   const day = date.getDate()
-  if (month === 11 && (day === 24 || day === 25)) return 'snow'
-  if ((month === 11 && day === 31) || (month === 0 && day === 1)) return 'fireworks'
+  if (month === 11 && (day === 24 || day === 25)) return 'christmas'
+  if ((month === 11 && day === 31) || (month === 0 && day === 1)) return 'newyear'
   return null
 }
 type SharedData = { progress: LoveProgress[]; rewards: { user_id: string; snowflakes: number }[]; travelPostcards: LoveTravelPostcard[] }
@@ -117,6 +118,7 @@ function AuthenticatedCalendar({ user, adminOnly, requireAuth, inviteCode }: { u
 function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicMode = false, publicData, userId, displayName, space, onExitDemo }: { demo?: boolean; guestMode?: boolean; adminOnly?: boolean; publicMode?: boolean; publicData?: SharedData; userId: string; displayName: string; space: LoveSpace; onExitDemo?: () => void }) {
   const supabase = demo || guestMode || publicMode ? null : createClient()
   const [view, setView] = useState<View>(adminOnly ? 'admin' : 'calendar')
+  const [seasonalPreview, setSeasonalPreview] = useState<SeasonalPreview>('auto')
   const [selectedDay, setSelectedDay] = useState<LoveDay | null>(null)
   const [openingDay, setOpeningDay] = useState<number | null>(null)
   const [now, setNow] = useState<number | null>(null)
@@ -328,9 +330,10 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
 
   const testMode = demo || adminOnly
   const welcome = publicMode || space.created_by === userId || guestMode ? 'Hola Melissa' : displayName ? `Hola ${displayName}` : 'Hola, amor'
+  const activeSeason = adminOnly && seasonalPreview !== 'auto' ? seasonalPreview : getSeasonalEffect(now)
 
   return (
-    <main className="calendar-app">
+    <main className="calendar-app" data-season={activeSeason ?? 'default'}>
       <header className="topbar">
         <a className="brand" href="#inicio" aria-label="Inicio, nuestro pequeño universo"><span className="brand-mark"><Heart size={15} fill="currentColor" aria-hidden="true" /></span><span>Nuestro pequeño universo</span></a>
         <nav className="topnav" aria-label="Secciones">
@@ -346,6 +349,8 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
           {!publicMode && !guestMode && !demo && <button className="signout-button" type="button" onClick={() => void signOut()} aria-label="Cerrar sesión"><LogOut size={15} aria-hidden="true" /><span className="signout-text">Salir</span></button>}
         </div>
       </header>
+
+      {adminOnly && <section className="season-preview" aria-label="Previsualizar tema de temporada"><div><strong>Temas de temporada</strong><span>La página cambiará automáticamente en las fechas festivas.</span></div><div className="season-preview-options" role="group" aria-label="Elegir tema para previsualizar"><button type="button" aria-pressed={seasonalPreview === 'auto'} onClick={() => setSeasonalPreview('auto')}>Según fecha</button><button type="button" aria-pressed={seasonalPreview === 'christmas'} onClick={() => setSeasonalPreview('christmas')}><Snowflake size={14} aria-hidden="true" /> Navidad</button><button type="button" aria-pressed={seasonalPreview === 'newyear'} onClick={() => setSeasonalPreview('newyear')}><Sparkles size={14} aria-hidden="true" /> Año nuevo</button></div></section>}
 
       {adminOnly && view === 'admin' ? (
         <OwnerDashboard responses={partnerProgress} travelPostcards={partnerTravelPostcards} loading={sharedLoading} ownerName={displayName} onDeletePostcard={deleteTravelPostcard} />
@@ -408,7 +413,7 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
       <footer className="calendar-footer"><span><Heart size={13} fill="currentColor" aria-hidden="true" /> Hecho para ti, desde lejos.</span><span>Diciembre 2026 · Enero 2027</span></footer>
 
       {selectedDay && <DayExperience key={selectedDay.day} day={selectedDay} spaceId={space.id} userId={userId} demo={demo} guestMode={guestMode} publicMode={publicMode} progress={progress.find((item) => item.day_index === selectedDay.day && item.user_id === userId)} onClose={closeGift} onSave={saveProgress} onComplete={completeDay} />}
-      <SeasonalEffects effect={getSeasonalEffect(now)} />
+      <SeasonalEffects effect={activeSeason} />
     </main>
   )
 }

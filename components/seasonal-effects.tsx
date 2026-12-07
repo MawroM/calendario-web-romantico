@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 
-type Effect = 'snow' | 'fireworks' | null
+type Effect = 'christmas' | 'newyear' | null
 
 type Snowflake = { x: number; y: number; radius: number; speed: number; drift: number; phase: number }
 type FireworkParticle = { x: number; y: number; originX: number; originY: number; vx: number; vy: number; age: number; lifetime: number; size: number; color: string }
@@ -69,7 +69,7 @@ export function SeasonalEffects({ effect }: { effect: Effect }) {
 
     function draw(timestamp: number) {
       activeContext.clearRect(0, 0, width, height)
-      if (effect === 'snow') {
+      if (effect === 'christmas') {
         for (const flake of snowflakes) {
           flake.y += flake.speed
           flake.x += flake.drift + Math.sin(timestamp * 0.001 + flake.phase) * 0.3
