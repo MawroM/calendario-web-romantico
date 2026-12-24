@@ -10,23 +10,14 @@ import { DayExperience } from '@/components/day-experience'
 import { SeasonalEffects } from '@/components/seasonal-effects'
 import { TravelPostcardUploader } from '@/components/travel-postcard-uploader'
 import { OwnerDashboard, PostcardActions } from '@/components/owner-dashboard'
+import { PostcardDownloadButton } from '@/components/postcard-download-button'
 import { createClient } from '@/lib/supabase/client'
 import { formatCountdown, getUnlockDate, loveDays, type LoveDay } from '@/lib/love/calendar'
+import { getSeasonalEffect, type SeasonalEffect } from '@/lib/love/seasons'
 import type { LoveProgress, LoveSpace, LoveTravelPostcard } from '@/lib/love/types'
 
 type View = 'admin' | 'calendar' | 'postcards'
-type SeasonalEffect = 'christmas' | 'newyear' | null
 type SeasonalPreview = 'auto' | 'christmas' | 'newyear'
-
-function getSeasonalEffect(timestamp: number | null): SeasonalEffect {
-  if (timestamp === null) return null
-  const date = new Date(timestamp)
-  const month = date.getMonth()
-  const day = date.getDate()
-  if (month === 11 && (day === 24 || day === 25)) return 'christmas'
-  if ((month === 11 && day === 31) || (month === 0 && day === 1)) return 'newyear'
-  return null
-}
 type SharedData = { progress: LoveProgress[]; rewards: { user_id: string; snowflakes: number }[]; travelPostcards: LoveTravelPostcard[] }
 type PublicCalendarPayload = { userId: string; displayName: string; space: LoveSpace; sharedData: SharedData }
 
@@ -420,12 +411,13 @@ function CalendarWorkspace({ demo, guestMode = false, adminOnly = false, publicM
 
 function PostcardsView({ demo, guestMode, publicMode, adminOnly, spaceId, userId, travelPostcards, activityPostcards, onSave, onDeletePostcard, onBackToCalendar }: { demo: boolean; guestMode: boolean; publicMode: boolean; adminOnly: boolean; spaceId: string; userId: string; travelPostcards: LoveTravelPostcard[]; activityPostcards: LoveProgress[]; onSave: (photoPath: string, caption: string, demoPhotoUrl?: string) => Promise<void>; onDeletePostcard: (id: string) => Promise<void>; onBackToCalendar: () => void }) {
   const total = travelPostcards.length + activityPostcards.length
+  const canDownload = !demo && !guestMode && !publicMode
   return (
     <section className="postcards-section">
       <div className="postcards-heading"><div><p className="eyebrow">POSTALES DESDE ESPAÑA</p><h2>Un álbum de <em>pequeños momentos</em></h2><p>Fotos del viaje y recuerdos guardados en las actividades.</p></div><span className="album-counter"><Camera size={16} aria-hidden="true" /> {total} {total === 1 ? 'postal' : 'postales'}</span></div>
       <TravelPostcardUploader demo={demo} guestMode={guestMode} publicMode={publicMode} spaceId={spaceId} userId={userId} onSave={onSave} />
-      {travelPostcards.length > 0 && <div className="postcards-group"><h3>Postales del viaje <span>{travelPostcards.length}</span></h3><div className="postcard-grid">{travelPostcards.filter((item) => item.photo_url).map((item) => <article className="postcard" key={item.id}><div className="postcard-image"><img src={item.photo_url ?? ''} alt="Foto guardada como postal del viaje" loading="lazy" /><span>DEL VIAJE · {new Date(item.created_at).toLocaleDateString('es-ES')}</span></div><div className="postcard-copy"><strong>Un recuerdo de España</strong>{item.caption && <p>{item.caption}</p>}{item.user_id === userId && item.owner_seen_at && <span className="owner-seen-inline" role="status">Ya lo vi</span>}{adminOnly && <PostcardActions postcardId={item.id} photoPath={item.photo_path} caption={item.caption} createdAt={item.created_at} onDeletePostcard={onDeletePostcard} />}</div></article>)}</div></div>}
-      {activityPostcards.length > 0 && <div className="postcards-group"><h3>Fotos de las actividades <span>{activityPostcards.length}</span></h3><div className="postcard-grid">{activityPostcards.map((item) => { const day = loveDays.find((entry) => entry.day === item.day_index); return <article className="postcard" key={`${item.user_id}-${item.day_index}`}><div className="postcard-image"><img src={item.photo_url ?? ''} alt={`Postal del día ${item.day_index}${day ? `: ${day.title}` : ''}`} loading="lazy" /><span>{String(item.day_index).padStart(2, '0')} · {day?.date}</span></div><div className="postcard-copy"><strong>{day?.title ?? 'Un recuerdo vuestro'}</strong>{item.answer && <p>{item.answer}</p>}{item.user_id === userId && item.owner_seen_at && <span className="owner-seen-inline" role="status">Ya lo vi</span>}</div></article> })}</div></div>}
+      {travelPostcards.length > 0 && <div className="postcards-group"><h3>Postales del viaje <span>{travelPostcards.length}</span></h3><div className="postcard-grid">{travelPostcards.filter((item) => item.photo_url).map((item) => <article className="postcard" key={item.id}><div className="postcard-image"><img src={item.photo_url ?? ''} alt="Foto guardada como postal del viaje" loading="lazy" /><span>DEL VIAJE · {new Date(item.created_at).toLocaleDateString('es-ES')}</span></div><div className="postcard-copy"><strong>Un recuerdo de España</strong>{item.caption && <p>{item.caption}</p>}{item.user_id === userId && item.owner_seen_at && <span className="owner-seen-inline" role="status">Ya lo vi</span>}{adminOnly ? <PostcardActions postcardId={item.id} photoPath={item.photo_path} caption={item.caption} createdAt={item.created_at} onDeletePostcard={onDeletePostcard} /> : canDownload && <div className="postcard-actions"><PostcardDownloadButton photoPath={item.photo_path} eyebrow="Un recuerdo de España" caption={item.caption?.trim() || 'Un recuerdo de España'} createdAt={item.created_at} label="Descargar postal y comentario" ariaLabel="Descargar postal del viaje y su comentario" /></div>}</div></article>)}</div></div>}
+      {activityPostcards.length > 0 && <div className="postcards-group"><h3>Fotos de las actividades <span>{activityPostcards.length}</span></h3><div className="postcard-grid">{activityPostcards.map((item) => { const day = loveDays.find((entry) => entry.day === item.day_index); return <article className="postcard" key={`${item.user_id}-${item.day_index}`}><div className="postcard-image"><img src={item.photo_url ?? ''} alt={`Postal del día ${item.day_index}${day ? `: ${day.title}` : ''}`} loading="lazy" /><span>{String(item.day_index).padStart(2, '0')} · {day?.date}</span></div><div className="postcard-copy"><strong>{day?.title ?? 'Un recuerdo vuestro'}</strong>{item.answer && <p>{item.answer}</p>}{item.user_id === userId && item.owner_seen_at && <span className="owner-seen-inline" role="status">Ya lo vi</span>}{canDownload && item.photo_path && <div className="postcard-actions"><PostcardDownloadButton photoPath={item.photo_path} eyebrow={`DÍA ${String(item.day_index).padStart(2, '0')} · ${day?.date ?? ''}`} caption={item.answer?.trim() || day?.title || 'Un recuerdo vuestro'} createdAt={item.completed_at} filenamePrefix={`recuerdo-${String(item.day_index).padStart(2, '0')}`} ariaLabel={`Descargar foto de ${day?.title ?? `el día ${item.day_index}`}`} /></div>}</div></article> })}</div></div>}
       {total === 0 && <div className="empty-album"><div className="empty-album-icon"><Camera size={24} aria-hidden="true" /></div><h3>El álbum empieza con una foto</h3><p>{publicMode ? 'Todavía no hay postales compartidas en este calendario.' : 'Sube una postal del viaje o guarda una foto en cualquiera de las actividades; ambas aparecerán aquí para volver a ellas.'}</p><button type="button" className="secondary-button" onClick={onBackToCalendar}>Volver al calendario <ArrowRight size={15} aria-hidden="true" /></button></div>}
     </section>
   )

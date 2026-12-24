@@ -57,14 +57,10 @@ async function getOwnedPostcard(id: string, accessToken?: string) {
   return { serviceClient, postcard: postcard as Postcard } as const
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[character] ?? character)
+const extensionByType: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
 }
 
 export async function GET(request: NextRequest) {
@@ -81,34 +77,14 @@ export async function GET(request: NextRequest) {
 
   const extension = postcard.photo_path.split('.').pop()?.toLowerCase() ?? ''
   const contentType = imageTypes[extension] ?? 'image/jpeg'
-  const imageData = Buffer.from(await image.arrayBuffer()).toString('base64')
   const date = new Date(postcard.created_at)
-  const dateLabel = Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('es-ES', { dateStyle: 'long' })
-  const caption = escapeHtml(postcard.caption?.trim() || 'Un recuerdo de España')
-  const safeDate = escapeHtml(dateLabel)
-  const html = `<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Postal de España${dateLabel ? ` · ${safeDate}` : ''}</title>
-<style>
-  *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3eee3;padding:24px;color:#263b31;font-family:Georgia,'Times New Roman',serif}.postcard{width:min(100%,760px);overflow:hidden;border:1px solid #d8c9a9;background:#fffdf7;box-shadow:0 18px 54px #23392b20}.postcard img{display:block;width:100%;max-height:72vh;object-fit:contain;background:#1d2a24}.copy{padding:25px clamp(20px,6vw,48px) 32px}.eyebrow{margin:0 0 10px;color:#8b7447;font:700 10px/1.4 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}.copy p:last-child{margin:0;color:#394a40;font-size:clamp(18px,3vw,25px);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.date{margin:14px 0 0;color:#8b8d80;font:11px/1.5 Arial,sans-serif}@media print{body{min-height:auto;background:#fff;padding:0}.postcard{width:100%;border:0;box-shadow:none}.postcard img{max-height:68vh}}
-</style>
-</head>
-<body>
-<main class="postcard">
-<img src="data:${contentType};base64,${imageData}" alt="Foto de la postal del viaje">
-<div class="copy"><p class="eyebrow">Un recuerdo de España</p><p>${caption}</p>${safeDate ? `<p class="date">${safeDate}</p>` : ''}</div>
-</main>
-</body>
-</html>`
   const filenameDate = Number.isNaN(date.getTime()) ? 'postal' : `postal-${date.toISOString().slice(0, 10)}`
+  const filename = `${filenameDate}.${extensionByType[contentType] ?? 'jpg'}`
 
-  return new NextResponse(html, {
+  return new NextResponse(await image.arrayBuffer(), {
     headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${filenameDate}.html"`,
+      'Content-Type': contentType,
+      'Content-Disposition': `attachment; filename="${filename}"`,
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
     },
