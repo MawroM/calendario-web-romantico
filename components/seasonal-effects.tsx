@@ -1,15 +1,14 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-
-type Effect = 'christmas' | 'newyear' | null
+import type { SeasonalEffect } from '@/lib/love/seasons'
 
 type Snowflake = { x: number; y: number; radius: number; speed: number; drift: number; phase: number }
 type FireworkParticle = { x: number; y: number; originX: number; originY: number; vx: number; vy: number; age: number; lifetime: number; size: number; color: string }
 
 const fireworkColors = ['#9d5360', '#a0783f', '#405b45']
 
-export function SeasonalEffects({ effect }: { effect: Effect }) {
+export function SeasonalEffects({ effect }: { effect: SeasonalEffect }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
