@@ -1,3 +1,5 @@
+import { getSpainMidnightTimestamp } from './spain-time'
+
 export type LoveDayType = 'letter' | 'activity' | 'photo' | 'album' | 'game' | 'birthday'
 
 export type LoveQuestion = {
@@ -55,8 +57,8 @@ export const loveDays: LoveDay[] = [
 ]
 
 export function getUnlockDate(day: number) {
-  if (day === 32) return new Date(2027, 0, 1, 0, 0, 0)
-  return new Date(2026, 11, day, 0, 0, 0)
+  if (day === 32) return new Date(getSpainMidnightTimestamp(2027, 0, 1))
+  return new Date(getSpainMidnightTimestamp(2026, 11, day))
 }
 
 export function formatCountdown(milliseconds: number) {
